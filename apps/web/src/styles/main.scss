@@ -18,6 +18,8 @@ $cream: #E9EAD8;
 $paper: #F3F2E9;
 $blush: #FFF6F4;
 $primary: $coral;
+// 珊瑚紅、綠色按鈕上的字用白色（Bootstrap 預設對比門檻 4.5 會選成黑字）
+$min-contrast-ratio: 3;
 $secondary: #5B6B77;
 $success: $green;
 $info: $cyan;
@@ -108,10 +110,9 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .fa-fw { width: 1.25em; }
 a { transition: color .15s; }
 :focus-visible { outline: 3px solid rgba(69, 191, 189, .6); outline-offset: 2px; }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; transition: transform .15s var(--ease), box-shadow .2s, background-color .15s, border-color .15s, color .15s; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; white-space: nowrap; flex-shrink: 0; transition: transform .15s var(--ease), box-shadow .2s, background-color .15s, border-color .15s, color .15s; }
 .btn:active { transform: scale(.97); }
-.btn-primary { box-shadow: 0 6px 16px -6px rgba(15, 127, 125, .55); }
-.btn-primary:hover { box-shadow: 0 10px 22px -8px rgba(15, 127, 125, .6); transform: translateY(-1px); }
+.btn-primary:hover { transform: translateY(-1px); }
 .btn-glow { background: linear-gradient(135deg, $teal-bright, $teal 60%, $navy); color: #fff; border: 0; box-shadow: 0 10px 30px -10px rgba(69, 191, 189, .8); }
 .btn-glow:hover { color: #fff; filter: brightness(1.08); transform: translateY(-2px); }
 .btn-ghost-light { color: #fff; border: 1px solid rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .06); backdrop-filter: blur(6px); }
@@ -319,22 +320,31 @@ a { transition: color .15s; }
 .dtable tr.sel td { background: rgba(69, 191, 189, .08) !important; }
 .table-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: $box-shadow-sm; }
 .table-card .scroll { overflow-x: auto; }
-@include media-breakpoint-down(md) {
-  .dtable.stack thead { display: none; }
-  .dtable.stack, .dtable.stack tbody, .dtable.stack tr, .dtable.stack td { display: block; width: 100%; }
-  .dtable.stack tbody { display: flex; flex-direction: column; gap: .75rem; padding: .75rem; background: var(--paper); }
-  .dtable.stack tr { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: .85rem 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: .55rem .9rem; position: relative; }
-  .dtable.stack td { padding: 0; border: 0 !important; background: none !important; font-size: .88rem; }
-  .dtable.stack td[data-label]::before { content: attr(data-label); display: block; font-size: .72rem; color: var(--muted); margin-bottom: .1rem; }
-  .dtable.stack td.main { grid-column: 1 / -1; padding-right: 5.5rem; }
-  .dtable.stack td.full { grid-column: 1 / -1; }
-  .dtable.stack td.st { position: absolute; top: .85rem; right: 1rem; width: auto; }
-  .dtable.stack td.act { grid-column: 1 / -1; display: flex; gap: .5rem; padding-top: .7rem; border-top: 1px dashed var(--line) !important; }
-  .dtable.stack td.act:empty, .dtable.stack td.hide-sm { display: none; }
-  .dtable.stack td.chk { position: absolute; left: -.2rem; top: -.2rem; width: auto; }
-  .dtable.stack td.r, .dtable.stack td.c { text-align: left; }
+@mixin dtable-stack($s: '') {
+  #{$s} .dtable.stack thead { display: none; }
+  #{$s} .dtable.stack, #{$s} .dtable.stack tbody, #{$s} .dtable.stack tr, #{$s} .dtable.stack td { display: block; width: 100%; }
+  #{$s} .dtable.stack tbody { display: flex; flex-direction: column; gap: .75rem; padding: .75rem; background: var(--paper); }
+  #{$s} .dtable.stack tr { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: .85rem 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: .55rem .9rem; position: relative; }
+  #{$s} .dtable.stack td { padding: 0; border: 0 !important; background: none !important; font-size: .88rem; }
+  #{$s} .dtable.stack td[data-label]::before { content: attr(data-label); display: block; font-size: .72rem; color: var(--muted); margin-bottom: .1rem; }
+  #{$s} .dtable.stack td.main { grid-column: 1 / -1; padding-right: 5.5rem; }
+  #{$s} .dtable.stack td.full { grid-column: 1 / -1; }
+  #{$s} .dtable.stack td.st { position: absolute; top: .85rem; right: 1rem; width: auto; }
+  #{$s} .dtable.stack td.act { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem; width: 100%; padding-top: .7rem; border-top: 1px dashed var(--line) !important; }
+  #{$s} .dtable.stack td.act:empty, #{$s} .dtable.stack td.hide-sm { display: none; }
+  #{$s} .dtable.stack td.chk { position: absolute; left: 1rem; top: .95rem; width: auto; }
+  #{$s} .dtable.stack td.chk ~ td.main { padding-left: 2rem; }
+  #{$s} .dtable.stack td.r, #{$s} .dtable.stack td.c { text-align: left; }
+  #{$s} .dtable .motive { max-width: none; }
+  #{$s} .dtable td.course, #{$s} .dtable td.main { min-width: 0; }
+  #{$s} .dtable.stack td.act .btn + .btn, #{$s} .dtable.stack td.act a.btn + .btn, #{$s} .dtable.stack td.act .btn + a.btn { margin-left: 0; }
+}
+@include media-breakpoint-down(xl) {
+  @include dtable-stack();
   .table-card { border-radius: 16px; }
 }
+/* 後台有固定側欄，1400 以下表格改卡片，避免操作欄被裁切 */
+@include media-breakpoint-down(xxl) { @include dtable-stack('.admin-main'); }
 
 /* ================================================================ 學員專區、後台共用版面 */
 .dash { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 1.75rem; align-items: start; padding: 2rem 0 4rem; }
@@ -565,7 +575,9 @@ a.kpi:hover { transform: translateY(-3px); box-shadow: $box-shadow; }
 .rounded-5 { border-radius: 1.75rem !important; }
 @keyframes pulse { 50% { opacity: .45; transform: scale(.94); } }
 .dtable td[data-label="上課方式"], .dtable td[data-label="分類"], .dtable td[data-label="狀態"], .dtable td.st { white-space: nowrap; }
-@include media-breakpoint-up(md) { .dtable td.mono, .dtable td[data-label="上課日期"] { white-space: nowrap; } }
+@include media-breakpoint-up(xxl) { .dtable td.mono, .dtable td[data-label="上課日期"] { white-space: nowrap; } }
+/* 1200–1399：側欄佔掉寬度，縮小儲存格內距、日期可在「–」處換行，讓操作欄完整顯示 */
+@media (min-width: 1200px) and (max-width: 1399.98px) { .dtable th, .dtable td { padding-left: .7rem; padding-right: .7rem; } .dtable td.main { min-width: 11rem; } .dtable .motive { max-width: 8rem; } }
 @include media-breakpoint-up(lg) { .admin-shell { background: linear-gradient(90deg, #061722 264px, transparent 264px); } }
 
 /* =====================================================================
@@ -786,3 +798,9 @@ body { background: #fff; color: #212529; }
 .cat-tile .ic, .tone-teal .ic { background: #FBEAE7; color: var(--coral); }
 .dash { align-items: stretch; }
 @include media-breakpoint-down(lg) { .news-split .l { align-items: stretch; } .news-split .l .sec-title { text-align: center; } .cat-pills { justify-content: start; width: 100%; } }
+
+/* 表格操作欄：按鈕不換行、並排；欄寬依按鈕內容 */
+.dtable td.act { white-space: nowrap; width: 1%; }
+@include media-breakpoint-up(xl) { .dtable td.main { min-width: 13rem; } }
+.dtable td.act .btn + .btn, .dtable td.act .btn + a.btn, .dtable td.act a.btn + .btn { margin-left: .4rem; }
+@include media-breakpoint-up(xl) { .dtable .motive { max-width: 14rem; } .dtable td.course { min-width: 10rem; } }

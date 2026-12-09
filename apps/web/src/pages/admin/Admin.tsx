@@ -128,9 +128,9 @@ function Enrollments() {
           <tbody>{rows.map((r) => (
             <tr key={r.id} className={sel.includes(r.id) ? 'sel' : ''}>
               <td className="chk">{r.status !== 'cancelled' && <input type="checkbox" className="check" checked={sel.includes(r.id)} onChange={() => setSel(sel.includes(r.id) ? sel.filter((x) => x !== r.id) : [...sel, r.id])} aria-label={`選取 ${r.student.name}`} />}</td>
-              <td className="main"><div className="d-flex align-items-center gap-2 ps-4 ps-md-0"><span className="avatar flex-none" style={{ width: 30, height: 30, fontSize: '.8rem' }}>{initial(r.student.name)}</span><div className="min-w-0"><Link to={`/admin/students/${r.student.id}`} className="t1 text-decoration-none">{r.student.name}</Link><span className="t2">{r.student.org}・{r.student.jobTitle}</span></div></div></td>
-              <td data-label="課程"><span className="d-block small fw-semibold">{r.course.title}</span><span className="mono small text-secondary">{r.course.code}</span></td>
-              <td data-label="動機" className="full small text-secondary" style={{ maxWidth: 220 }}><span className="d-block text-truncate">{r.motive || '—'}</span>{r.note && <span className="d-block text-teal small">備註：{r.note}</span>}</td>
+              <td className="main"><div className="d-flex align-items-center gap-2"><span className="avatar flex-none" style={{ width: 30, height: 30, fontSize: '.8rem' }}>{initial(r.student.name)}</span><div className="min-w-0"><Link to={`/admin/students/${r.student.id}`} className="t1 text-decoration-none">{r.student.name}</Link><span className="t2">{r.student.org}・{r.student.jobTitle}</span></div></div></td>
+              <td data-label="課程" className="course"><span className="d-block small fw-semibold">{r.course.title}</span><span className="mono small text-secondary">{r.course.code}</span></td>
+              <td data-label="動機" className="full small text-secondary"><span className="d-block text-truncate motive">{r.motive || '—'}</span>{r.note && <span className="d-block text-teal small">備註：{r.note}</span>}</td>
               <td data-label="報名時間" className="mono small">{dt(r.createdAt)}</td>
               <td className="st"><StatusBadge s={r.status} /></td>
               <td className="act r text-nowrap">
