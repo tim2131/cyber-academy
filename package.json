@@ -1,0 +1,17 @@
+{
+  "name": "cyber-academy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "資安技能學院：課程報名、線上學習、測驗與學習歷程（React + Node.js + MySQL），含訪客獨立沙盒",
+  "workspaces": ["packages/*", "apps/*"],
+  "engines": { "node": ">=20.6" },
+  "scripts": {
+    "dev": "npm run dev -w @cta/api & npm run dev -w @cta/web",
+    "build": "npm run build -w @cta/web && npm run build -w @cta/api",
+    "start": "npm run start -w @cta/api",
+    "db:setup": "npm run db:setup -w @cta/api",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": { "typescript": "^5.9.3" }
+}
