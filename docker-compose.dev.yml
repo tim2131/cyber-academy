@@ -2,7 +2,7 @@
 #   docker compose -f docker-compose.dev.yml up
 #   網站   http://localhost:5174   （Vite，存檔後畫面立即更新）
 #   API    http://localhost:4200/api/health   （tsx watch，存檔後自動重啟）
-#   MySQL  127.0.0.1:3308   帳號 cta / 密碼 cta（僅限本機開發）
+#   MySQL  127.0.0.1:3311   帳號 cta / 密碼 cta（僅限本機開發）
 # 測試：docker compose -f docker-compose.dev.yml exec api npm test
 # 停止：docker compose -f docker-compose.dev.yml down（加 -v 會一併清除資料庫）
 # 原始碼直接掛進容器；node_modules 放在 Docker volume，不會跟 Windows／macOS 主機的套件混用
@@ -30,7 +30,7 @@ services:
       MYSQL_PASSWORD: cta
       MYSQL_ROOT_PASSWORD: cta-root-local-only
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
-    ports: ["127.0.0.1:${DB_PORT:-3308}:3306"]   # 主機埠被占用時：DB_PORT=其他埠號
+    ports: ["127.0.0.1:${DB_PORT:-3311}:3306"]   # 主機埠被占用時：DB_PORT=其他埠號
     volumes:
       - dbdata:/var/lib/mysql
       - ./docker/mysql-init.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro

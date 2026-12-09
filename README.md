@@ -34,7 +34,7 @@ npm test                        # API 流程測試（使用 cta_test 資料庫�
 ```bash
 # 開發環境（熱更新，不必在主機安裝 Node.js）
 docker compose -f docker-compose.dev.yml up
-#   網站 http://localhost:5174、API http://localhost:4200/api/health、MySQL 127.0.0.1:3308（帳號／密碼 cta）
+#   網站 http://localhost:5174、API http://localhost:4200/api/health、MySQL 127.0.0.1:3311（帳號／密碼 cta）
 #   測試：docker compose -f docker-compose.dev.yml exec api npm test
 
 # 正式版映像本機試跑
