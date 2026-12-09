@@ -6,7 +6,8 @@
 # 測試：docker compose -f docker-compose.dev.yml exec api npm test
 # 停止：docker compose -f docker-compose.dev.yml down（加 -v 會一併清除資料庫）
 # 原始碼直接掛進容器；node_modules 放在 Docker volume，不會跟 Windows／macOS 主機的套件混用
-name: cyber-academy-dev
+# 開發版與正式版共用同一個 Compose 專案名稱與資料庫 volume：同一個網站在 Docker 裡只會有一組容器、一個資料庫
+name: cyber-academy
 
 x-node: &node
   image: node:22-alpine
