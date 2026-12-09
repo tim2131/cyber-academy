@@ -1,0 +1,192 @@
+// 資安技能學院：用 Playwright 開網站，依身分登入示範帳號後逐頁擷取，轉成 Figma 外掛用的節點樹
+// 用法：APP=http://127.0.0.1:5174 DEVS=p,t,d ROLES=guest,student,admin node grab.js [id,id]
+// 輸出 out/<id>[@t|@d].json ＋ 同名 png（比對用）
+const { chromium } = require('playwright')
+const fs = require('fs'), path = require('path')
+const STATES = require('./states.js')
+const route = STATES.route
+const ALL = new Set(STATES.map((s) => s.id))
+const APP = process.env.APP || 'http://127.0.0.1:5174'
+const LIB = fs.readFileSync(path.join(__dirname, 'extract-lib.js'), 'utf8')
+const FA = path.join(process.env.FA_DIR || path.join(__dirname, '../../node_modules/@fortawesome/fontawesome-free'), 'svgs')
+// Figma 端用 Noto Sans TC 重建，擷取時也統一字型，換行位置才會一樣
+const FONT = '*,*::before,*::after{font-family:"Noto Sans CJK TC","Noto Sans TC",sans-serif!important;animation:none!important;transition:none!important;caret-color:transparent!important}'
+const DEV = {
+  p: { w: 390, h: 844, suffix: '', label: '手機' },
+  t: { w: 834, h: 1112, suffix: '@t', label: '平板' },
+  d: { w: 1440, h: 900, suffix: '@d', label: '桌機' },
+}
+const ACC = { student: '學員', admin: '管理者' }
+const only = process.argv[2] ? process.argv[2].split(',') : null
+const devs = (process.env.DEVS || 'p,t,d').split(',')
+const roles = (process.env.ROLES || 'guest,student,admin').split(',')
+
+function faSvg(style, name) {
+  for (const dir of [style, 'solid', 'regular', 'brands']) {
+    const f = path.join(FA, dir, name + '.svg')
+    if (fs.existsSync(f)) return fs.readFileSync(f, 'utf8').replace(/<!--[\s\S]*?-->/g, '')
+  }
+  return null
+}
+
+async function session(b, role, dv) {
+  const D = DEV[dv]
+  const ctx = await b.newContext({ viewport: { width: D.w, height: D.h }, reducedMotion: 'reduce' })
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort())
+  const p = await ctx.newPage()
+  p.on('pageerror', (e) => console.error('  pageerror', e.message.slice(0, 120)))
+  if (role !== 'guest') {
+    await p.goto(APP + '/login?role=' + role)
+    await p.waitForSelector('form button.btn-primary')
+    await p.click('form button.btn-primary')
+    await p.waitForURL((u) => !/login/.test(u.pathname))
+    await p.waitForTimeout(600)
+  }
+  return { ctx, p }
+}
+
+async function settle(p) {
+  await p.waitForLoadState('networkidle').catch(() => {})
+  await p.waitForFunction(() => !document.querySelector('.skel, .placeholder-glow, .spinner-border'), null, { timeout: 8000 }).catch(() => {})
+  await p.waitForTimeout(500)
+}
+
+async function load(p, st, D) {
+  await p.setViewportSize({ width: D.w, height: D.h })
+  if (st.from) {
+    await p.goto(APP + st.from); await settle(p)
+    await p.waitForSelector(st.click, { timeout: 10000 })
+    await p.click(st.click)
+  } else await p.goto(APP + st.path)
+  await settle(p)
+  if (st.open) { await p.click(st.open); await p.waitForTimeout(600) }
+  if (st.wait) await p.waitForSelector(st.wait, { timeout: 8000 }).catch(() => {})
+  await p.addStyleTag({ content: FONT })
+  await p.evaluate(() => window.scrollTo(0, 0))
+  await p.waitForTimeout(200)
+}
+
+// 頁面前處理：Font Awesome 字型圖示 → 內嵌 SVG、<img>／<canvas> → data URI
+async function prep(p) {
+  const need = await p.evaluate(() => {
+    const out = new Set()
+    document.querySelectorAll('i[class*="fa-"]').forEach((el) => {
+      const cl = [...el.classList]
+      const style = cl.includes('fa-brands') ? 'brands' : cl.includes('fa-regular') ? 'regular' : 'solid'
+      const name = cl.find((c) => /^fa-/.test(c) && !/^fa-(solid|regular|brands|fw|spin|pulse|lg|sm|xs|xl|2x|3x|beat|fade|bounce|shake|flip|rotate-by)$/.test(c))
+      if (name) { el.dataset.fa = style + '/' + name.slice(3); out.add(style + '/' + name.slice(3)) }
+    })
+    return [...out]
+  })
+  const map = {}
+  for (const k of need) { const [s, n] = k.split('/'); const svg = faSvg(s, n); if (svg) map[k] = svg }
+  const miss = need.filter((k) => !map[k])
+  if (miss.length) console.log('  缺圖示', miss.join(','))
+  await p.evaluate(async (map) => {
+    document.querySelectorAll('i[data-fa]').forEach((el) => {
+      const src = map[el.dataset.fa]; if (!src) return
+      const cs = getComputedStyle(el)
+      const t = document.createElement('template'); t.innerHTML = src.trim()
+      const svg = t.content.firstElementChild
+      const vb = (svg.getAttribute('viewBox') || '0 0 512 512').split(/\s+/).map(Number)
+      const fw = el.classList.contains('fa-fw')
+      const fs = parseFloat(cs.fontSize)
+      const h = fs, w = fw ? fs * 1.25 : fs * vb[2] / vb[3]
+      svg.removeAttribute('class')
+      svg.setAttribute('width', w.toFixed(2)); svg.setAttribute('height', h.toFixed(2))
+      svg.setAttribute('aria-hidden', 'true')
+      svg.style.cssText = `display:inline-block;vertical-align:-0.125em;fill:${cs.color};flex:none;margin:${cs.margin};width:${w.toFixed(2)}px;height:${h.toFixed(2)}px;overflow:visible`
+      el.replaceWith(svg)
+    })
+    // 圖片 → PNG data URI（2 倍解析度）
+    for (const img of document.querySelectorAll('#root img')) {
+      try {
+        if (!img.complete) await new Promise((r) => { img.onload = r; img.onerror = r; setTimeout(r, 3000) })
+        const r = img.getBoundingClientRect(); if (!r.width) continue
+        const c = document.createElement('canvas'); c.width = Math.round(r.width * 2); c.height = Math.round(r.height * 2)
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+        img.src = c.toDataURL('image/png'); img.style.objectFit = 'fill'
+      } catch (e) {}
+    }
+    for (const cv of document.querySelectorAll('#root canvas')) {
+      try {
+        const r = cv.getBoundingClientRect(); if (!r.width) continue
+        const img = document.createElement('img'); img.src = cv.toDataURL('image/png')
+        img.style.cssText = getComputedStyle(cv).cssText || ''
+        img.style.position = getComputedStyle(cv).position; img.style.inset = '0'; img.style.width = r.width + 'px'; img.style.height = r.height + 'px'
+        img.className = cv.className; img.dataset.fname = '網路線條背景'
+        cv.replaceWith(img)
+        await new Promise((res) => (img.complete ? res() : (img.onload = res)))
+      } catch (e) {}
+    }
+  }, map)
+}
+
+;(async () => {
+  const b = await chromium.launch()
+  for (const role of roles) for (const dv of devs) {
+    const list = STATES.filter((s) => s.role === role && (!only || only.includes(s.id)) && (!s.devs || s.devs.includes(dv)))
+    if (!list.length) continue
+    const D = DEV[dv]
+    const { ctx, p } = await session(b, role, dv)
+    for (const st of list) {
+      const id = st.id + D.suffix
+      try { await load(p, st, D) } catch (e) { console.log(id.padEnd(22), '✗ 載入失敗', e.message.split('\n')[0]); continue }
+      const modal = !!(st.open || st.wait)
+      await prep(p)
+      // 熱區：會換畫面的連結與按鈕
+      const links = await p.evaluate(([sid, st, role, modal, opener]) => {
+        let i = 0; const out = []
+        const mark = (el, to, kind) => { if (!el || !to) return; const h = el.dataset.hot || (sid + '#' + (i++)); if (!el.dataset.hot) el.dataset.hot = h; out.push(to === sid.replace(/@[td]$/, '') ? { hot: h, self: true, kind } : { hot: h, to, kind }) }
+        if (modal) {
+          const box = document.querySelector('.mdl, .modal-dialog, [role="dialog"]')
+          if (box) box.querySelectorAll('button, a[href]').forEach((el) => mark(el, st.close, 'back'))
+          const scrim = document.querySelector('.mdl-bg, .modal-backdrop, .mdl-wrap, .drawer-bg')
+          if (scrim) scrim.dataset.fname = '遮罩 · 彈窗'
+          if (box) box.dataset.fname = '彈窗'
+          return { out, hrefs: [] }
+        }
+        const hrefs = []
+        document.querySelectorAll('#root a[href]').forEach((el) => { const h = el.getAttribute('href'); if (h && h.startsWith('/')) hrefs.push([el, h]) })
+        hrefs.forEach(([el, h], k) => { el.dataset.hk = String(k) })
+        if (st.rows) document.querySelectorAll('tr.go').forEach((el) => mark(el, st.rows, 'fwd'))
+        // 開彈窗的按鈕
+        for (const [sel, to] of opener) { const el = document.querySelector(sel); if (el) mark(el, to, 'open') }
+        // 登入：送出後進學員專區（示範流程）
+        if (sid.replace(/@[td]$/, '') === 'login') { const b = document.querySelector('form button.btn-primary'); if (b) mark(b, 'sHome', 'fwd') }
+        if (/^register/.test(sid)) { const b = document.querySelector('form button.btn-primary'); if (b) mark(b, 'login', 'fwd') }
+        return { out, hrefs: hrefs.map(([el, h]) => [el.dataset.hk, h]) }
+      }, [id, st, role, modal, STATES.filter((x) => x.role === role && x.open && (x.path === (st.path || '')) && !modal).map((x) => [x.open, x.id])])
+      // 連結的網址交給 Node 端換成畫面 id
+      const hk = {}
+      for (const [k, h] of links.hrefs) { const to = route(h, role); if (to && ALL.has(to)) hk[k] = to }
+      const more = await p.evaluate(([sid, hk]) => {
+        let i = 1000; const out = []
+        document.querySelectorAll('#root a[data-hk]').forEach((el) => {
+          const to = hk[el.dataset.hk]; if (!to || el.dataset.hot) return
+          const h = sid + '#' + (i++); el.dataset.hot = h
+          const kind = el.closest('.hd-nav, .dash-side, .admin-side, .side-nav, .tabbar, .admin-tabs') ? 'tab' : 'fwd'
+          out.push(to === sid.replace(/@[td]$/, '') ? { hot: h, self: true, kind } : { hot: h, to, kind })
+        })
+        return out
+      }, [id, hk])
+      const all = links.out.concat(more)
+      // 整頁擷取：一般頁面把視窗拉到整頁高度；彈窗畫面維持一個螢幕高
+      if (!modal) {
+        const H = await p.evaluate(() => Math.ceil(document.documentElement.scrollHeight))
+        await p.setViewportSize({ width: D.w, height: Math.max(D.h, H) })
+        await p.waitForTimeout(300)
+      } else await p.addStyleTag({ content: `#root{height:${D.h}px;overflow:hidden}` })
+      await p.evaluate(() => { document.querySelectorAll('.toast-wrap, .toasts, .to-top').forEach((e) => e.remove()) })
+      await p.addScriptTag({ content: LIB })
+      const root = await p.evaluate(() => window.__X.grab(document.querySelector('#root')))
+      root.n = '畫面'
+      await p.screenshot({ path: path.join(__dirname, 'out', id + '.png'), fullPage: !modal })
+      fs.writeFileSync(path.join(__dirname, 'out', id + '.json'), JSON.stringify({ id, base: st.id, dev: dv, name: st.name + '（' + D.label + '版）', group: st.group, root, links: all, widgets: [] }))
+      const kb = (fs.statSync(path.join(__dirname, 'out', id + '.json')).size / 1024).toFixed(0)
+      console.log(id.padEnd(22), String(Math.round(root.h)).padStart(5) + 'px', 'links', String(all.length).padStart(3), kb + 'KB')
+    }
+    await ctx.close()
+  }
+  await b.close()
+})()

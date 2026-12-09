@@ -5,3 +5,5 @@ dist
 coverage
 .DS_Store
 shots/
+tools/figma-portfolio/out/
+tools/figma-portfolio/code*.js

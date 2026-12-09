@@ -1,0 +1,9 @@
+{
+  "name": "資安技能學院 作品集整備",
+  "id": "cyberskills-academy-portfolio",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figma"],
+  "networkAccess": { "allowedDomains": ["none"] }
+}
