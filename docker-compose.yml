@@ -1,0 +1,33 @@
+# 資安技能學院｜正式版映像本機試跑：docker compose up --build，然後開 http://localhost:4210
+# 改程式要即時更新請用開發環境：docker compose -f docker-compose.dev.yml up
+name: cyber-academy
+
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: cta
+      MYSQL_USER: cta
+      MYSQL_PASSWORD: cta
+      MYSQL_ROOT_PASSWORD: cta-root-local-only
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-ucta", "-pcta"]
+      interval: 5s
+      retries: 30
+    volumes: [dbdata:/var/lib/mysql]
+
+  app:
+    build: .
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: mysql://cta:cta@db:3306/cta
+      DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"
+      COOKIE_SECURE: "false"
+      CORS_ORIGINS: http://localhost:${APP_PORT:-4210}
+      JWT_SECRET: local-docker-secret-please-change-0123456789
+    ports: ["${APP_PORT:-4210}:4200"]
+
+volumes:
+  dbdata:

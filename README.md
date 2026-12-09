@@ -29,6 +29,20 @@ npm run dev                     # API :4200、網站 :5174
 npm test                        # API 流程測試（使用 cta_test 資料庫）
 ```
 
+## Docker
+
+```bash
+# 開發環境（熱更新，不必在主機安裝 Node.js）
+docker compose -f docker-compose.dev.yml up
+#   網站 http://localhost:5174、API http://localhost:4200/api/health、MySQL 127.0.0.1:3308（帳號／密碼 cta）
+#   測試：docker compose -f docker-compose.dev.yml exec api npm test
+
+# 正式版映像本機試跑
+docker compose up --build        # http://localhost:4210
+```
+
+埠號被占用時可用 `WEB_PORT`、`API_PORT`、`DB_PORT`（正式版為 `APP_PORT`）改掉。
+
 ## 部署到 Vercel
 
 1. 匯入這個 repo，Framework 選 Other（`vercel.json` 已設定好建置與路由）。
