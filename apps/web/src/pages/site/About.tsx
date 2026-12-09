@@ -3,27 +3,31 @@ import { CATEGORIES, CATEGORY_INFO } from '@cta/shared'
 import { api } from '../../lib/api'
 import { useFetch, useTitle } from '../../lib/hooks'
 import { I, Reveal, CountUp, Skel, ErrorBox } from '../../components/ui'
-import { PageHead } from '../../components/layout'
+import { PageHead, Sheet } from '../../components/layout'
 
 const SUB: [string, string][] = [['學院簡介', '/about'], ['培訓計畫', '/about/plan'], ['師資團隊', '/about/team'], ['組織架構', '/about/org']]
 function SubNav({ on }: { on: string }) {
   return (
-    <div className="d-flex flex-wrap gap-2 mt-4">
-      {SUB.map(([t, to]) => <Link key={to} to={to} className={`btn btn-sm ${on === to ? 'btn-light text-ink' : 'btn-ghost-light'}`}>{t}</Link>)}
+    <div className="d-flex flex-wrap justify-content-center gap-2">
+      {SUB.map(([t, to]) => <Link key={to} to={to} className={`btn btn-sm ${on === to ? 'btn-primary' : 'btn-outline-secondary'}`}>{t}</Link>)}
     </div>
   )
 }
 
+interface StatsRes { stats: { courses: number; teachers: number; learners: number; enrollments: number; completed: number; hours: number; orgs: number; satisfaction: number; surveys: number }; byCategory: { category: string; courses: number; avgHours: number; totalHours: number }[] }
+const useStats = () => useFetch(() => api.get<StatsRes>('/stats'), [])
+
 export function About() {
   useTitle('學院簡介')
+  const st = useStats().data?.stats
   const VALUES = [
     { icon: 'school', t: '從校園情境出發', d: '課程案例取自學校真實會遇到的問題：校務系統、宿網、教學平台與個資。' },
     { icon: 'flask-vial', t: '動手做才算數', d: '每門專業課程都有實作環境，學員在隔離的靶機上練習，不怕弄壞正式系統。' },
     { icon: 'arrows-spin', t: '學完能持續運作', d: '提供範本、檢核表與課後社群，讓學員回到學校能把制度跑起來。' },
   ]
   return (
-    <>
-      <PageHead eyebrow="About us" title="學院簡介" desc="我們相信資安不是買一套設備就結束，而是一群懂得判斷、能夠應變的人。" crumbs={[['關於學院'], ['學院簡介']]}><SubNav on="/about" /></PageHead>
+    <Sheet>
+      <PageHead eyebrow="About Us" title="學院簡介" desc="我們相信資安不是買一套設備就結束，而是一群懂得判斷、能夠應變的人。" crumbs={[['關於學院'], ['學院簡介']]}><SubNav on="/about" /></PageHead>
       <section className="section">
         <div className="container-xl">
           <div className="row g-5 align-items-center">
@@ -35,8 +39,8 @@ export function About() {
             </div>
             <div className="col-lg-6">
               <div className="row g-3">
-                {[[1280, '+', '累計學員人次'], [86, '', '合作學校與單位'], [4200, '+', '累計研習時數'], [96.4, '%', '課後滿意度']].map(([v, s, t], i) => (
-                  <div key={i} className="col-6"><Reveal delay={i * 0.08} className="kpi"><div className="v"><CountUp to={v as number} dec={String(v).includes('.') ? 1 : 0} suffix={s as string} /></div><div className="d">{t}</div></Reveal></div>
+                {[[st?.learners, '', '位學員參與課程'], [st?.orgs, '', '個學員服務單位'], [st?.hours, '', '小時累計結業時數'], [st?.satisfaction, ' / 5', `分課後滿意度（${st?.surveys ?? 0} 份問卷）`]].map(([v, s2, t], i) => (
+                  <div key={i} className="col-6"><Reveal delay={i * 0.08} className="kpi"><div className="v">{v === undefined ? '–' : <CountUp to={v as number} dec={i === 3 ? 1 : 0} suffix={s2 as string} />}</div><div className="d">{t}</div></Reveal></div>
                 ))}
               </div>
             </div>
@@ -52,26 +56,27 @@ export function About() {
         <div className="container-xl">
           <Reveal><div className="eyebrow">Milestones</div><h2 className="section-title mb-4">發展歷程</h2></Reveal>
           <div className="timeline">
-            {[['112', '平台啟用', '首批 6 門職能課程上線，完成 320 人次研習。'], ['113', '開設證照班', '新增 CISSP、Security+ 證照課程與模擬考題庫。'], ['114', '資安技能地圖 1.0', '依校園資訊職務整理 12 種角色與對應能力。'], ['115', '混成學習', '線上＋實體混成課程上線，學習歷程與研習證明全面數位化。']].map(([y, t, d], i) => (
+            {[['112', '平台啟用', '首批職能課程上線，開始受理校園資訊人員報名。'], ['113', '開設證照班', '新增 CISSP、Security+ 證照課程與模擬考題庫。'], ['114', '資安技能地圖 1.0', '依校園資訊職務整理角色與對應能力。'], ['115', '混成學習', '線上＋實體混成課程上線，學習歷程與研習證明全面數位化。']].map(([y, t, d], i) => (
               <Reveal key={y} delay={i * 0.08} className="tl"><span className="mono text-teal fw-semibold">{y} 年</span><h3 className="h6 mt-1 mb-1">{t}</h3><p className="text-secondary small mb-0">{d}</p></Reveal>
             ))}
           </div>
         </div>
       </section>
-    </>
+    </Sheet>
   )
 }
 
 export function Plan() {
   useTitle('培訓計畫')
+  const sd = useStats().data
   const STAGES = [
     { t: '基礎', en: 'Foundation', d: '建立共同語言：資安意識、個資保護與學校資安管理制度概念。', who: '全體教職員、新進資訊人員', cats: ['通識訓練', '職能訓練'] },
     { t: '進階', en: 'Practitioner', d: '針對職務深入：網路與端點防護、稽核實務、事件通報與應變。', who: '資訊組長、系統與網路管理者', cats: ['職能訓練', '專業訓練'] },
     { t: '專業', en: 'Expert', d: '攻防實作與證照：滲透測試、數位鑑識、雲端安全、國際證照衝刺。', who: '資安專責人員、資訊中心主管', cats: ['專業訓練', '證照訓練'] },
   ]
   return (
-    <>
-      <PageHead eyebrow="Training plan" title="培訓計畫" desc="115 年度依三階段學習路徑規劃 16 門課程，學員可依職務選擇起點。" crumbs={[['關於學院', '/about'], ['培訓計畫']]}><SubNav on="/about/plan" /></PageHead>
+    <Sheet>
+      <PageHead eyebrow="Training Plan" title="培訓計畫" desc={`本年度依三階段學習路徑規劃 ${sd?.stats.courses ?? '…'} 門課程，學員可依職務選擇起點。`} crumbs={[['關於學院', '/about'], ['培訓計畫']]}><SubNav on="/about/plan" /></PageHead>
       <section className="section">
         <div className="container-xl">
           <div className="row g-4">
@@ -91,15 +96,15 @@ export function Plan() {
           <Reveal className="panel mt-4">
             <div className="panel-hd"><h2><I n="table-cells" />課程分類與時數規劃</h2></div>
             <div className="table-card"><div className="scroll"><table className="dtable stack">
-              <thead><tr><th>分類</th><th>說明</th><th className="r">年度門數</th><th className="r">建議時數</th></tr></thead>
+              <thead><tr><th>分類</th><th>說明</th><th className="r">年度門數</th><th className="r">平均時數</th></tr></thead>
               <tbody>
-                {CATEGORIES.map((c, i) => <tr key={c}><td className="main"><span className="t1"><I n={CATEGORY_INFO[c].icon} className="text-teal me-2" />{c}</span></td><td data-label="說明" className="full">{CATEGORY_INFO[c].desc}</td><td data-label="年度門數" className="r num">{[5, 4, 4, 3][i]}</td><td data-label="建議時數" className="r num">{[12, 18, 36, 6][i]} 小時</td></tr>)}
+                {CATEGORIES.map((c, i) => <tr key={c}><td className="main"><span className="t1"><I n={CATEGORY_INFO[c].icon} className="text-teal me-2" />{c}</span></td><td data-label="說明" className="full">{CATEGORY_INFO[c].desc}</td><td data-label="年度門數" className="r num">{sd ? sd.byCategory[i].courses : '–'}</td><td data-label="平均時數" className="r num">{sd ? `${sd.byCategory[i].avgHours} 小時` : '–'}</td></tr>)}
               </tbody>
             </table></div></div>
           </Reveal>
         </div>
       </section>
-    </>
+    </Sheet>
   )
 }
 
@@ -108,8 +113,8 @@ export function Team() {
   useTitle('師資團隊')
   const { data, error, reload } = useFetch(() => api.get<{ teachers: Teacher[] }>('/teachers'), [])
   return (
-    <>
-      <PageHead eyebrow="Instructors" title="師資團隊" desc="講師來自學校資訊單位、資安顧問公司與雲端服務業者，課程內容都經過實務驗證。" crumbs={[['關於學院', '/about'], ['師資團隊']]}><SubNav on="/about/team" /></PageHead>
+    <Sheet>
+      <PageHead eyebrow="Our Team" title="師資團隊" desc="講師來自學校資訊單位、資安顧問公司與雲端服務業者，課程內容都經過實務驗證。" crumbs={[['關於學院', '/about'], ['師資團隊']]}><SubNav on="/about/team" /></PageHead>
       <section className="section">
         <div className="container-xl">
           {error ? <ErrorBox msg={error} onRetry={reload} /> : (
@@ -130,7 +135,7 @@ export function Team() {
           )}
         </div>
       </section>
-    </>
+    </Sheet>
   )
 }
 
@@ -143,8 +148,8 @@ export function Org() {
     { icon: 'bullhorn', t: '推廣合作組', d: '合作學校聯繫、活動辦理、成果發布', who: '組長 周建宏', tel: '分機 1204' },
   ]
   return (
-    <>
-      <PageHead eyebrow="Organization" title="組織架構" desc="學院下設四個組別，分工負責課程、教務、平台與推廣。" crumbs={[['關於學院', '/about'], ['組織架構']]}><SubNav on="/about/org" /></PageHead>
+    <Sheet>
+      <PageHead eyebrow="Organizational Structure" title="組織架構" desc="學院下設四個組別，分工負責課程、教務、平台與推廣。" crumbs={[['關於學院', '/about'], ['組織架構']]}><SubNav on="/about/org" /></PageHead>
       <section className="section">
         <div className="container-xl">
           <div className="d-flex flex-column align-items-center">
@@ -164,6 +169,6 @@ export function Org() {
           </div>
         </div>
       </section>
-    </>
+    </Sheet>
   )
 }

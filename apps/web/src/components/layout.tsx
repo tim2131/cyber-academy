@@ -64,17 +64,28 @@ function Header() {
   const [mega, setMega] = useState(false)
   const [mob, setMob] = useState(false)
   useEffect(() => { setMega(false); setMob(false) }, [pathname])
-  const dark = DARK_TOP(pathname)
-  const cls = scrolled || !dark ? 'scrolled' : 'on-dark'
   const aboutOn = pathname.startsWith('/about')
   return (
     <>
-      <header className={`site-hd ${cls}`}>
-        <div className="container-xl inner">
-          <Brand />
+      <header className={`site-hd${scrolled ? ' scrolled' : ''}`}>
+        <div className="hd-top">
+          <div className="container-xl inner">
+            <Brand />
+            <div className="hd-actions">
+              {me ? <div className="d-none d-lg-flex"><UserMenu /></div> : (
+                <div className="d-none d-lg-flex gap-2">
+                  <Link to="/register" className="btn btn-cyan">註冊</Link>
+                  <Link to="/login" className="btn btn-login">登入</Link>
+                </div>
+              )}
+              <button className="burger btn btn-icon" onClick={() => setMob(true)} aria-label="開啟選單"><I n="bars" /></button>
+            </div>
+          </div>
+        </div>
+        <div className="hd-nav">
           <nav className="main-nav" aria-label="主選單">
             <div className="position-relative" onMouseEnter={() => setMega(true)} onMouseLeave={() => setMega(false)}>
-              <button className={`nav-link btn btn-link text-decoration-none${aboutOn ? ' active' : ''}`} aria-expanded={mega} onClick={() => setMega(!mega)}>關於學院 <I n="chevron-down" className="small ms-1" /></button>
+              <button className={`nav-link btn btn-link text-decoration-none${aboutOn ? ' active' : ''}`} aria-expanded={mega} onClick={() => setMega(!mega)}>關於學院 <I n="caret-down" className="ms-2" /></button>
               <AnimatePresence>
                 {mega && (
                   <motion.div className="mega" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={{ duration: 0.18 }}>
@@ -85,26 +96,17 @@ function Header() {
             </div>
             {NAV.map((x) => <NavLink key={x.to} to={x.to} className="nav-link">{x.t}</NavLink>)}
           </nav>
-          <div className="hd-actions">
-            {me ? <div className="d-none d-lg-flex"><UserMenu /></div> : (
-              <div className="d-none d-lg-flex gap-2">
-                <Link to="/register" className="btn btn-outline-secondary hd-btn-outline">註冊</Link>
-                <Link to="/login" className="btn btn-primary"><I n="right-to-bracket" />登入</Link>
-              </div>
-            )}
-            <button className={`burger btn btn-icon ${cls === 'on-dark' ? 'btn-ghost-light' : 'btn-light'}`} onClick={() => setMob(true)} aria-label="開啟選單"><I n="bars" /></button>
-          </div>
         </div>
       </header>
       <AnimatePresence>
         {mob && (
           <motion.div className="mnav" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={(e) => e.target === e.currentTarget && setMob(false)}>
             <motion.nav className="mnav-panel" initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'spring', stiffness: 380, damping: 38 }} aria-label="手機選單">
-              <div className="d-flex align-items-center justify-content-between mb-2"><Brand /><button className="btn btn-light btn-icon" onClick={() => setMob(false)} aria-label="關閉選單"><I n="xmark" /></button></div>
+              <div className="d-flex align-items-center justify-content-between mb-2"><Link to="/" className="d-flex align-items-center gap-2 text-decoration-none"><img src="/logo.svg" alt="" height={34} /><b className="text-ink">{BRAND.name}</b></Link><button className="btn btn-light btn-icon" onClick={() => setMob(false)} aria-label="關閉選單"><I n="xmark" /></button></div>
               {me ? (
-                <Link to={homeOf(me.role)} className="d-flex align-items-center gap-3 p-3 rounded-4 bg-teal-soft text-decoration-none text-ink mb-2"><span className="avatar">{initial(me.name)}</span><span><b className="d-block">{me.name}</b><small className="text-secondary">前往{me.role === 'admin' ? '管理後台' : '學員專區'}</small></span><I n="arrow-right" className="ms-auto text-teal" /></Link>
+                <Link to={homeOf(me.role)} className="d-flex align-items-center gap-3 p-3 rounded-4 text-decoration-none text-ink mb-2" style={{ background: '#FFF6F4' }}><span className="avatar">{initial(me.name)}</span><span><b className="d-block">{me.name}</b><small className="text-secondary">前往{me.role === 'admin' ? '管理後台' : '學員專區'}</small></span><I n="arrow-right" className="ms-auto text-danger" /></Link>
               ) : (
-                <div className="d-grid gap-2 mb-2" style={{ gridTemplateColumns: '1fr 1fr' }}><Link to="/register" className="btn btn-outline-secondary">註冊</Link><Link to="/login" className="btn btn-primary">登入</Link></div>
+                <div className="d-grid gap-2 mb-2" style={{ gridTemplateColumns: '1fr 1fr' }}><Link to="/register" className="btn btn-cyan">註冊</Link><Link to="/login" className="btn btn-slate">登入</Link></div>
               )}
               <div className="grp">關於學院</div>
               {ABOUT.map((a) => <NavLink key={a.to} end to={a.to} className="l"><I n={a.icon} fw />{a.t}</NavLink>)}
@@ -122,27 +124,19 @@ function Footer() {
   const { visits } = useSession()
   return (
     <footer className="site-ft">
-      <div className="container-xl">
-        <div className="row g-4">
-          <div className="col-lg-4">
-            <div className="d-flex align-items-center gap-3 mb-3"><img src="/logo.svg" alt="" height={52} /><div><b className="brand-name d-block">{BRAND.name}</b><span className="brand-en" style={{ color: 'rgba(255,255,255,.5)' }}>{BRAND.en}</span></div></div>
-            <p className="small mb-3" style={{ maxWidth: 340 }}>為校園資訊人員設計的資安課程平台，從制度、技術到證照，陪學校把資安能力留在組織裡。</p>
-            <div className="d-inline-flex align-items-center gap-2 small px-3 py-2 rounded-3" style={{ background: 'rgba(255,255,255,.06)' }}><I n="chart-simple" className="text-success" />累計瀏覽 <b className="num text-white">{n(visits)}</b> 人次</div>
+      <div className="ft-main">
+        <div className="visits">瀏覽人次：<b className="num">{n(visits)}</b></div>
+        <div className="container-xl">
+          <Link to="/" className="ft-brand"><img src="/logo.svg" alt="" /><b>{BRAND.name}</b></Link>
+          <div className="ft-info">
+            地址：示範市示範區學府路 100 號 資訊大樓 4 樓<br />
+            電話：(02) 2000-0000 分機 1234<br />
+            EMAIL：<a href="mailto:service@example.edu.tw" className="text-white text-decoration-underline">service@example.edu.tw</a>
           </div>
-          <div className="col-6 col-lg-2"><h4>關於學院</h4><ul>{ABOUT.map((a) => <li key={a.to}><Link to={a.to}>{a.t}</Link></li>)}</ul></div>
-          <div className="col-6 col-lg-2"><h4>探索</h4><ul>{NAV.map((x) => <li key={x.to}><Link to={x.to}>{x.t}</Link></li>)}</ul></div>
-          <div className="col-lg-4">
-            <h4>聯絡資訊</h4>
-            <ul>
-              <li><I n="location-dot" fw className="me-2 text-success" />示範市示範區學府路 100 號 資訊大樓 4 樓</li>
-              <li><I n="phone" fw className="me-2 text-success" />(02) 2000-0000 分機 1234</li>
-              <li><I n="envelope" fw className="me-2 text-success" />service@example.edu.tw</li>
-              <li><I n="clock" fw className="me-2 text-success" />週一至週五 09:00–17:00</li>
-            </ul>
-          </div>
+          <div className="ft-links">{[...ABOUT, ...NAV].map((x) => <Link key={x.to} to={x.to}>{x.t}</Link>)}</div>
         </div>
-        <div className="copy"><span>© 2026 {BRAND.name} {BRAND.en}</span><span><I n="circle-info" className="me-1" />作品集示範網站：單位、人物與聯絡方式皆為虛構</span></div>
       </div>
+      <div className="ft-copy">Copyright © {new Date().getFullYear()} 版權所有 {BRAND.name} {BRAND.en} All rights reserved.<span className="d-block d-sm-inline ms-sm-2 opacity-75">（作品集示範網站，單位、人物與聯絡方式皆為虛構）</span></div>
     </footer>
   )
 }
@@ -168,19 +162,27 @@ export function PublicLayout() {
   return <><DemoBar /><Header /><main id="main"><Page><Outlet /></Page></main><Footer /><ToTop /></>
 }
 
-/** 子頁深色頁首 */
+/** 子頁：淡粉底＋白色卡片 */
+export function Sheet({ children }: { children: ReactNode }) {
+  return <section className="sheet-wrap"><div className="container-xl"><motion.div className="sheet" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>{children}</motion.div></div></section>
+}
+/** 雙色標題：中文珊瑚紅、英文深灰藍 */
+export const SecTitle = ({ zh, en, className = '' }: { zh: ReactNode; en?: string; className?: string }) => (
+  <div className={`sec-title ${className}`}><span className="zh">{zh}</span>{en && <span className="en">{en}</span>}</div>
+)
+/** 卡片上方：返回、麵包屑、雙色標題 */
 export function PageHead({ eyebrow, title, desc, crumbs, children }: { eyebrow?: string; title: ReactNode; desc?: ReactNode; crumbs?: [string, string?][]; children?: ReactNode }) {
+  const nav = useNavigate()
   return (
-    <section className="page-hd">
-      <div className="grid-bg" />
-      <div className="container-xl position-relative">
-        {crumbs && <nav className="crumbs" aria-label="麵包屑"><Link to="/"><I n="house" /></Link>{crumbs.map(([t, to], i) => <span key={i} className="d-inline-flex align-items-center gap-2"><I n="chevron-right" />{to ? <Link to={to}>{t}</Link> : <span>{t}</span>}</span>)}</nav>}
-        {eyebrow && <div className="eyebrow">{eyebrow}</div>}
-        <motion.h1 initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>{title}</motion.h1>
-        {desc && <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.08 }}>{desc}</motion.p>}
-        {children}
+    <div className="sheet-hd">
+      <div className="crumbs-row">
+        <button type="button" className="back btn btn-link p-0" onClick={() => (window.history.length > 1 ? nav(-1) : nav('/'))}><I n="arrow-left" />返回</button>
+        {crumbs && <nav className="crumbs d-flex flex-wrap align-items-center gap-1" aria-label="麵包屑"><Link to="/">首頁</Link>{crumbs.map(([t, to], i) => <span key={i} className="d-inline-flex align-items-center gap-1"><I n="chevron-right" className="small" />{to && i < crumbs.length - 1 ? <Link to={to}>{t}</Link> : <span className={i === crumbs.length - 1 ? 'cur' : ''}>{t}</span>}</span>)}</nav>}
       </div>
-    </section>
+      <SecTitle zh={title} en={eyebrow} />
+      {desc && <p className="desc">{desc}</p>}
+      {children && <div className="extra">{children}</div>}
+    </div>
   )
 }
 
@@ -205,7 +207,7 @@ export function StudentLayout() {
   const { me } = useSession()
   return (
     <><DemoBar /><Header />
-      <main className="container-xl">
+      <main className="dash-wrap">
         <div className="dash">
           <aside className="dash-side" aria-label="學員選單">
             {me && <div className="who"><span className="avatar lg">{initial(me.name)}</span><div className="min-w-0"><b>{me.name}</b><small>{me.org}</small><small>{me.jobTitle}</small></div></div>}

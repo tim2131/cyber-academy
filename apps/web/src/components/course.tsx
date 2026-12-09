@@ -1,8 +1,9 @@
 // 課程卡片與封面：封面用程式產生的幾何圖樣，依分類換色、依編號換圖形
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { CATEGORY_INFO, MODES, type Category, type Mode } from '@cta/shared'
-import { I, Fill } from './ui'
-import { range, daysLeft } from '../lib/format'
+import type { JSX } from 'react'
+import { I } from './ui'
+import { range, ymd, daysLeft } from '../lib/format'
 
 export interface CourseCardT {
   id: number; code: string; title: string; category: Category; mode: Mode; level: string; hours: number
@@ -19,55 +20,56 @@ export const STATE: Record<CourseCardT['state'], { t: string; c: string }> = {
   open: { t: '報名中', c: 'badge-soft-success' }, full: { t: '額滿・可備取', c: 'badge-soft-warning' }, closed: { t: '已截止', c: 'badge-soft-secondary' }, ended: { t: '已截止', c: 'badge-soft-secondary' },
 }
 
+// 封面：半圓形的能力地圖（原稿樣式），依分類換色、依編號換排列
+const ARC: Record<string, [string, string]> = { teal: ['#E07B39', '#3E9A6B'], navy: ['#2F3845', '#3EB6D2'], green: ['#3C8F2B', '#9BCB5B'], amber: ['#DD4B39', '#F2A541'] }
 export function Cover({ cat, seed, code, big }: { cat: Category; seed: number; code?: string; big?: boolean }) {
-  const [a, b, c] = TONES[CATEGORY_INFO[cat]?.tone ?? 'teal']
-  const k = seed % 4, id = `cv${cat}${seed}${big ? 'b' : ''}`
+  const [a, b] = ARC[CATEGORY_INFO[cat]?.tone ?? 'teal']
+  const rings = 4, seg = 9 + (seed % 3) * 2, cx = 200, cy = 190
+  const arcs: JSX.Element[] = []
+  for (let r = 0; r < rings; r++) {
+    const r1 = 60 + r * 30, r2 = r1 + 26
+    for (let k = 0; k < seg; k++) {
+      const t1 = Math.PI + (k / seg) * Math.PI + 0.012, t2 = Math.PI + ((k + 1) / seg) * Math.PI - 0.012
+      const p = (rr: number, t: number) => `${cx + rr * Math.cos(t)} ${cy + rr * Math.sin(t)}`
+      const left = k < seg / 2
+      const op = 0.35 + (((k * 7 + r * 3 + seed) % 5) / 5) * 0.65
+      arcs.push(<path key={`${r}-${k}`} d={`M ${p(r1, t1)} A ${r1} ${r1} 0 0 1 ${p(r1, t2)} L ${p(r2, t2)} A ${r2} ${r2} 0 0 0 ${p(r2, t1)} Z`} fill={left ? a : b} fillOpacity={op} />)
+    }
+  }
   return (
-    <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label={`${cat}課程封面`}>
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={a} /><stop offset="1" stopColor={b} /></linearGradient>
-        <pattern id={`${id}g`} width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#fff" strokeOpacity=".07" /></pattern>
-      </defs>
-      <rect width="400" height="200" fill={`url(#${id})`} />
-      <rect width="400" height="200" fill={`url(#${id}g)`} />
-      {k === 0 && <g fill="none" stroke={c} strokeWidth="2">{[30, 55, 80, 105].map((r, i) => <circle key={r} cx="320" cy="100" r={r} strokeOpacity={0.75 - i * 0.16} />)}<path d="M320 100 L425 60" strokeOpacity=".9" /><circle cx="320" cy="100" r="7" fill={c} /></g>}
-      {k === 1 && <g>{Array.from({ length: 6 }, (_, i) => <rect key={i} x={250 + (i % 3) * 44} y={40 + Math.floor(i / 3) * 62} width="34" height="48" rx="6" fill={c} fillOpacity={0.15 + (i % 4) * 0.15} />)}<path d="M240 160h150" stroke={c} strokeWidth="3" strokeLinecap="round" /></g>}
-      {k === 2 && <g fill="none" stroke={c} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M310 30 L365 52 V100 C365 135 340 158 310 170 C280 158 255 135 255 100 V52 Z" fill={c} fillOpacity=".12" /><path d="M285 100 l18 18 l32 -36" strokeWidth="5" /></g>}
-      {k === 3 && <g fill={c}>{Array.from({ length: 9 }, (_, i) => <circle key={i} cx={250 + (i % 3) * 50} cy={50 + Math.floor(i / 3) * 50} r={i === 4 ? 9 : 5} fillOpacity={i === 4 ? 1 : 0.6} />)}<g stroke={c} strokeOpacity=".5" strokeWidth="1.5"><path d="M250 50L300 100L350 50M250 150L300 100L350 150M300 50V150M250 100H350" /></g></g>}
-      {code && <text x="22" y="158" fill="#fff" fillOpacity=".55" fontFamily="JetBrains Mono, monospace" fontSize="13" letterSpacing="2">{code}</text>}
+    <svg viewBox="0 0 400 200" preserveAspectRatio={big ? 'xMidYMid meet' : 'xMidYMax meet'} role="img" aria-label={`${cat}課程封面`}>
+      <rect width="400" height="200" fill="#F6F6F1" />
+      {arcs}
+      <circle cx={cx} cy={cy} r="48" fill="#fff" />
+      <text x={cx} y={cy - 16} textAnchor="middle" fontSize="13" fontWeight="700" fill="#2F3845">{cat}</text>
+      {code && <text x={cx} y={cy - 2} textAnchor="middle" fontSize="10" fill="#888" fontFamily="JetBrains Mono, monospace">{code}</text>}
+      <rect x="20" y="186" width="160" height="10" rx="2" fill={a} /><rect x="220" y="186" width="160" height="10" rx="2" fill={b} />
     </svg>
   )
 }
 
 export function CourseCard({ c }: { c: CourseCardT }) {
   const st = STATE[c.state]
-  const ratio = c.capacity ? c.taken / c.capacity : 0
   const left = daysLeft(c.deadline)
+  const nav = useNavigate()
   return (
-    <Link to={`/courses/${c.id}`} className="course-card">
-      <div className="cover">
-        <Cover cat={c.category} seed={c.cover} code={c.code} />
-        <span className="tag badge bg-light text-ink"><I n={CATEGORY_INFO[c.category].icon} className="me-1" />{c.category}</span>
-        <span className={`st badge ${st.c}`} style={{ background: 'rgba(255,255,255,.92)' }}>{st.t}</span>
-      </div>
+    <div className="course-card" role="link" tabIndex={0} onClick={() => nav(`/courses/${c.id}`)} onKeyDown={(e) => e.key === 'Enter' && nav(`/courses/${c.id}`)} style={{ cursor: 'pointer' }}>
+      <div className="cover"><Cover cat={c.category} seed={c.cover} code={c.code} /><span className={`st badge ${st.c}`} style={{ background: '#fff' }}>{st.t}</span></div>
       <div className="body">
+        <div className="tags"><span className="tag-cyan">資安{c.category}課程</span><span className="tag-cyan">{MODES[c.mode]}</span>{c.state === 'open' && left >= 0 && left <= 14 && <span className="badge badge-soft-danger">剩 {left} 天截止</span>}</div>
         <h3>{c.title}</h3>
-        <div className="meta">
-          <span><I n="calendar" />{range(c.startDate, c.endDate)}</span>
-          <span><I n={MODE_ICON[c.mode]} />{MODES[c.mode]}</span>
-          <span><I n="clock" />{c.hours} 小時</span>
-          <span><I n="signal" />{c.level}</span>
+        <div className="lines">
+          <span><b>授課老師：</b>{c.teachers.map((t) => t.name).join('、') || '—'}</span>
+          <span><b>課程時數：</b>{c.hours} 小時・{c.level}</span>
+          <span><b>開課日期：</b>{range(c.startDate, c.endDate)}</span>
+          <span><b>截止日期：</b>{ymd(c.deadline)}</span>
+          <span><b>報名人數：</b>{c.taken} / {c.capacity}</span>
         </div>
-        <p className="small text-secondary mb-0" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{c.summary}</p>
-        <div className="foot">
-          <div className="flex-grow-1" style={{ maxWidth: 150 }}>
-            <div className="d-flex justify-content-between mb-1"><span className="text-secondary">名額</span><span className="num fw-semibold">{c.taken}/{c.capacity}</span></div>
-            <Fill v={ratio} hot={ratio >= 0.85} />
-          </div>
-          {c.state === 'open' && left >= 0 && left <= 14 ? <span className="badge badge-soft-danger"><I n="hourglass-half" className="me-1" />剩 {left} 天截止</span>
-            : <span className="text-teal fw-semibold d-inline-flex align-items-center gap-1">查看課程 <I n="arrow-right" /></span>}
+        <div className="acts" onClick={(e) => e.stopPropagation()}>
+          <Link to={`/courses/${c.id}`} className="btn-view"><I n="eye" />課程介紹</Link>
+          {c.state === 'open' || c.state === 'full' ? <Link to={`/courses/${c.id}?enroll=1`} className="btn-view"><I n="paper-plane" />{c.state === 'full' ? '登記備取' : '立即報名'}</Link> : <span className="btn-view" style={{ background: '#BDBDBD' }}><I n="ban" />已截止</span>}
         </div>
       </div>
-    </Link>
+    </div>
   )
 }

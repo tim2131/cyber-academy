@@ -1,6 +1,6 @@
 // 前台（不用登入）：首頁、課程專區、最新消息、常見問題、中心團隊、聯絡我們
 import { Router, type Request } from 'express'
-import { messageSchema } from '@cta/shared'
+import { messageSchema, SURVEY, CATEGORIES } from '@cta/shared'
 import { exec, json, pool, q, type Row } from '../db/pool'
 import { notFound } from '../lib/errors'
 import { body } from '../middleware/validate'
@@ -25,19 +25,45 @@ export const toCard = (c: Row, tm: Map<number, { id: number; name: string; title
   status: c.status, state: courseState(c), teachers: json<number[]>(c.teacher_ids, []).map((id) => tm.get(id)).filter(Boolean),
 })
 
+/** 平台統計：全部由資料庫即時計算（這個示範環境裡的真實資料），沒有寫死的數字 */
+async function siteStats(S: ReturnType<typeof sbx>) {
+  const [k] = await q(pool, `SELECT
+    (SELECT COUNT(*) FROM courses WHERE sandbox_id = ? AND status <> 'draft') AS courses,
+    (SELECT COUNT(*) FROM teachers WHERE sandbox_id = ?) AS teachers,
+    (SELECT COUNT(DISTINCT e.user_id) FROM enrollments e WHERE e.sandbox_id = ? AND e.status <> 'cancelled') AS learners,
+    (SELECT COUNT(*) FROM enrollments e WHERE e.sandbox_id = ? AND e.status <> 'cancelled') AS enrollments,
+    (SELECT COUNT(*) FROM enrollments e WHERE e.sandbox_id = ? AND e.completed_at IS NOT NULL) AS completed,
+    (SELECT COALESCE(SUM(c.hours), 0) FROM enrollments e JOIN courses c ON c.id = e.course_id WHERE e.sandbox_id = ? AND e.completed_at IS NOT NULL) AS hours,
+    (SELECT COUNT(DISTINCT u.org) FROM users u WHERE u.sandbox_id = ? AND u.role = 'student') AS orgs`, [S, S, S, S, S, S, S])
+  const sv = await q(pool, 'SELECT survey FROM enrollments WHERE sandbox_id = ? AND survey IS NOT NULL', [S])
+  let sum = 0, cnt = 0
+  for (const r of sv) { const x = json<{ ratings: Record<string, number> }>(r.survey, { ratings: {} }); for (const it of SURVEY) if (x.ratings?.[it.k]) { sum += x.ratings[it.k]; cnt++ } }
+  return {
+    courses: Number(k.courses), teachers: Number(k.teachers), learners: Number(k.learners), enrollments: Number(k.enrollments),
+    completed: Number(k.completed), hours: Number(k.hours), orgs: Number(k.orgs),
+    satisfaction: cnt ? Math.round((sum / cnt) * 10) / 10 : 0, surveys: sv.length,
+  }
+}
+
+siteRouter.get('/stats', async (req, res) => {
+  const S = sbx(req)
+  const rows = await q(pool, "SELECT category, COUNT(*) AS n, ROUND(AVG(hours)) AS avg_hours, SUM(hours) AS total_hours FROM courses WHERE sandbox_id = ? AND status <> 'draft' GROUP BY category", [S])
+  res.json({
+    stats: await siteStats(S),
+    byCategory: CATEGORIES.map((c) => { const r = rows.find((x) => x.category === c); return { category: c, courses: Number(r?.n ?? 0), avgHours: Number(r?.avg_hours ?? 0), totalHours: Number(r?.total_hours ?? 0) } }),
+  })
+})
+
 siteRouter.get('/home', async (req, res) => {
   const S = sbx(req), tm = await teacherMap(S)
   const open = await q(pool, `SELECT ${COURSE_COLS} FROM courses c WHERE c.sandbox_id = ? AND c.status = 'published' AND c.deadline >= CURDATE() ORDER BY c.deadline LIMIT 6`, [S])
   const news = await q(pool, "SELECT id, category, title, summary, pinned, published_at FROM news WHERE sandbox_id = ? AND status = 'published' AND published_at <= NOW() ORDER BY pinned DESC, published_at DESC LIMIT 6", [S])
-  const [k] = await q(pool, `SELECT (SELECT COUNT(*) FROM courses WHERE sandbox_id = ? AND status <> 'draft') AS courses,
-    (SELECT COALESCE(SUM(c.hours), 0) FROM enrollments e JOIN courses c ON c.id = e.course_id WHERE e.sandbox_id = ? AND e.completed_at IS NOT NULL) AS hours,
-    (SELECT COUNT(*) FROM teachers WHERE sandbox_id = ?) AS teachers`, [S, S, S])
+  const stats = await siteStats(S)
   const cats = await q(pool, "SELECT category, COUNT(*) AS n FROM courses WHERE sandbox_id = ? AND status <> 'draft' GROUP BY category", [S])
   res.json({
     courses: open.map((c) => toCard(c, tm)),
     news: news.map((n) => ({ id: n.id, category: n.category, title: n.title, summary: n.summary, pinned: !!n.pinned, publishedAt: iso(n.published_at) })),
-    // 累計數字：平台過去的成果加上這個示範環境裡的資料
-    stats: { learners: 12860, hours: 48200 + Number(k.hours), courses: Number(k.courses), teachers: Number(k.teachers), satisfaction: 4.6 },
+    stats,
     categories: Object.fromEntries(cats.map((c) => [c.category, Number(c.n)])),
   })
 })
@@ -123,8 +149,13 @@ siteRouter.get('/faqs', async (req, res) => {
 })
 
 siteRouter.get('/teachers', async (req, res) => {
-  const rows = await q(pool, `SELECT t.*, (SELECT COUNT(*) FROM courses c WHERE c.sandbox_id = t.sandbox_id AND c.status <> 'draft' AND JSON_CONTAINS(c.teacher_ids, CAST(t.id AS CHAR))) AS courses FROM teachers t WHERE t.sandbox_id = ? ORDER BY t.id`, [sbx(req)])
-  res.json({ teachers: rows.map((t) => ({ id: t.id, name: t.name, title: t.title, org: t.org, expertise: t.expertise, bio: t.bio, certs: json(t.certs, []), tone: t.tone, courses: Number(t.courses) })) })
+  // 授課門數在程式裡計算（TiDB 不支援在子查詢裡用 JSON_CONTAINS 下推）
+  const S = sbx(req)
+  const rows = await q(pool, 'SELECT * FROM teachers WHERE sandbox_id = ? ORDER BY id', [S])
+  const cs = await q(pool, "SELECT teacher_ids FROM courses WHERE sandbox_id = ? AND status <> 'draft'", [S])
+  const count = new Map<number, number>()
+  for (const c of cs) for (const id of json<number[]>(c.teacher_ids, [])) count.set(Number(id), (count.get(Number(id)) ?? 0) + 1)
+  res.json({ teachers: rows.map((t) => ({ id: t.id, name: t.name, title: t.title, org: t.org, expertise: t.expertise, bio: t.bio, certs: json(t.certs, []), tone: t.tone, courses: count.get(Number(t.id)) ?? 0 })) })
 })
 
 siteRouter.post('/messages', async (req, res) => {

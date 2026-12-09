@@ -36,8 +36,10 @@ export const authRouter = Router()
 authRouter.get('/session', sandboxLimiter, ensureSandbox, async (req, res) => {
   const csrf = issueCsrf(req, res)
   const me = req.user ? toMe(await userById(req)) : null
-  const [v] = await q(pool, "SELECT n FROM counters WHERE k = 'visits'")
-  res.json({ csrf, me, password: DEMO_PASSWORD, accounts: DEMO_ACCOUNTS, visits: 155270 + Number(v?.n ?? 0) })
+  // 瀏覽人次：每次開啟網站（載入一次）累加一次，全站共用的真實計數
+  await exec(pool, "INSERT INTO counters (k, n) VALUES ('views', 1) ON DUPLICATE KEY UPDATE n = n + 1")
+  const [v] = await q(pool, "SELECT n FROM counters WHERE k = 'views'")
+  res.json({ csrf, me, password: DEMO_PASSWORD, accounts: DEMO_ACCOUNTS, visits: Number(v?.n ?? 0) })
 })
 
 authRouter.post('/auth/login', loginLimiter, requireSandbox, async (req, res) => {

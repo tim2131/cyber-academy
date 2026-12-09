@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
 import { CATEGORY_INFO, MODES, ENROLL_STATUS, type EnrollStatus } from '@cta/shared'
 import { api, ApiError } from '../../lib/api'
@@ -7,7 +7,7 @@ import { useFetch, useTitle } from '../../lib/hooks'
 import { useSession } from '../../lib/session'
 import { range, ymd, daysLeft } from '../../lib/format'
 import { I, Reveal, SegTabs, Skel, ErrorBox, Modal, Fill, StatusBadge, useToast } from '../../components/ui'
-import { PageHead } from '../../components/layout'
+import { PageHead, Sheet } from '../../components/layout'
 import { Cover, CourseCard, STATE, MODE_ICON, type CourseCardT } from '../../components/course'
 
 interface Teacher { id: number; name: string; title: string; org: string; expertise: string; bio: string; certs: string[]; tone: number }
@@ -32,13 +32,15 @@ export default function CourseDetail() {
   const [err, setErr] = useState('')
   const [done, setDone] = useState<{ status: EnrollStatus; message: string } | null>(null)
   useTitle(data?.course.title ?? '課程專區')
+  const [sp, setSp] = useSearchParams()
+  useEffect(() => { if (data && sp.get('enroll') === '1') { setSp({}, { replace: true }); startEnroll() } }, [data]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (error) return <><PageHead title="課程專區" crumbs={[['課程專區', '/courses']]} /><div className="container-xl section-sm"><ErrorBox msg={error} onRetry={reload} /></div></>
+  if (error) return <Sheet><PageHead title="課程專區" crumbs={[['課程專區', '/courses']]} /><div className="container-xl section-sm"><ErrorBox msg={error} onRetry={reload} /></div></Sheet>
   const c = data?.course
   const minutes = c?.chapters.reduce((s, x) => s + x.mins, 0) ?? 0
   const canEnroll = c && (c.state === 'open' || c.state === 'full') && (!data?.mine || ['cancelled', 'rejected'].includes(data.mine.status))
 
-  const startEnroll = () => {
+  function startEnroll() {
     if (!me) { nav(`/login?next=${encodeURIComponent(`/courses/${id}`)}&role=student`); return }
     if (me.role !== 'student') { toast('管理者帳號無法報名課程，請改用學員帳號', true); return }
     setErr(''); setAgree(false); setMotive(''); setDone(null); setOpen(true)
@@ -54,15 +56,17 @@ export default function CourseDetail() {
   }
 
   return (
-    <>
-      <PageHead eyebrow={c ? `${c.code}・${c.category}` : 'Course'} title={c?.title ?? '載入中…'} desc={c?.summary} crumbs={[['課程專區', '/courses'], [c?.category ?? '…', c ? `/courses?category=${encodeURIComponent(c.category)}` : undefined], ['課程內容']]}>
-        {c && <div className="d-flex flex-wrap gap-2 mt-3">
-          <span className={`badge ${STATE[c.state].c}`} style={{ background: 'rgba(255,255,255,.92)' }}>{STATE[c.state].t}</span>
-          <span className="badge" style={{ background: 'rgba(255,255,255,.12)' }}><I n={MODE_ICON[c.mode]} className="me-1" />{MODES[c.mode]}</span>
-          <span className="badge" style={{ background: 'rgba(255,255,255,.12)' }}><I n="signal" className="me-1" />{c.level}</span>
-          {c.tags.map((t) => <span key={t} className="badge" style={{ background: 'rgba(69,191,189,.22)', color: '#BFF1EF' }}>#{t}</span>)}
-        </div>}
-      </PageHead>
+    <Sheet>
+      <PageHead eyebrow="Course Section" title="課程專區" crumbs={[['課程專區', '/courses'], [c?.category ?? '…', c ? `/courses?category=${encodeURIComponent(c.category)}` : undefined], ['課程內容']]} />
+      {c && <div className="mb-3">
+        <div className="d-flex flex-wrap gap-2 mb-2">
+          <span className="tag-cyan">{c.category}</span><span className="tag-cyan">{MODES[c.mode]}</span><span className={`badge ${STATE[c.state].c}`}>{STATE[c.state].t}</span>
+          {c.tags.map((t) => <span key={t} className="badge badge-soft-secondary">#{t}</span>)}
+        </div>
+        <div className="small text-secondary d-flex flex-wrap gap-3 mb-2"><span>課程時數：{c.hours} 小時</span><span>上課地點：{c.location}</span><span>上課日期：{range(c.startDate, c.endDate)}</span><span className="mono">{c.code}</span></div>
+        <h2 className="h3 fw-bold text-ink mb-1">{c.title}</h2>
+        <p className="text-secondary mb-0">{c.summary}</p>
+      </div>}
       <section className="section-sm">
         <div className="container-xl">
           <div className="row g-4">
@@ -158,6 +162,6 @@ export default function CourseDetail() {
           </>
         )}
       </Modal>
-    </>
+    </Sheet>
   )
 }

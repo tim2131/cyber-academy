@@ -6,7 +6,7 @@ import { api, type Paged } from '../../lib/api'
 import { useFetch, useQueryState, useTitle } from '../../lib/hooks'
 import { range, ymd } from '../../lib/format'
 import { I, Pager, SearchBox, FSelect, SegTabs, Found, Skel, Empty, ErrorBox } from '../../components/ui'
-import { PageHead } from '../../components/layout'
+import { PageHead, Sheet } from '../../components/layout'
 import { CourseCard, STATE, MODE_ICON, type CourseCardT } from '../../components/course'
 
 interface CoursesRes extends Paged<CourseCardT> { counts: Record<string, number> }
@@ -19,9 +19,9 @@ export function CourseList() {
   const [view, setView] = useState<'grid' | 'list'>(() => { try { return (localStorage.getItem('cta-view') as 'grid' | 'list') || 'grid' } catch { return 'grid' } })
   const pickView = (v: 'grid' | 'list') => { setView(v); try { localStorage.setItem('cta-view', v) } catch { /* 私密模式 */ } }
   return (
-    <>
-      <PageHead eyebrow="Courses" title="課程專區" desc="依分類、上課方式與難度找到適合的課程；額滿課程仍可登記備取。" crumbs={[['課程專區']]}>
-        <div className="mt-4"><SegTabs dark layout="courses" value={q.category} onChange={(v) => set({ category: v })} items={[{ v: '', t: '全部', n: data?.counts[''] }, ...CATEGORIES.map((c) => ({ v: c, t: c, icon: CATEGORY_INFO[c].icon, n: data?.counts[c] ?? 0 }))]} /></div>
+    <Sheet>
+      <PageHead eyebrow="Course Section" title="課程專區" desc="依分類、上課方式與難度找到適合的課程；額滿課程仍可登記備取。" crumbs={[['課程專區']]}>
+        <div className="w-100"><SegTabs layout="courses" value={q.category} onChange={(v) => set({ category: v })} items={[{ v: '', t: '全部', n: data?.counts[''] }, ...CATEGORIES.map((c) => ({ v: c, t: c, icon: CATEGORY_INFO[c].icon, n: data?.counts[c] ?? 0 }))]} /></div>
       </PageHead>
       <section className="section-sm">
         <div className="container-xl">
@@ -74,6 +74,6 @@ export function CourseList() {
           {data && <Pager page={data.page} pages={data.pages} total={data.total} per={data.per} onPage={(p) => set({ page: p })} unit="門" />}
         </div>
       </section>
-    </>
+    </Sheet>
   )
 }

@@ -6,8 +6,11 @@ import { api, ApiError } from '../../lib/api'
 import { useFetch, useTitle } from '../../lib/hooks'
 import { useSession } from '../../lib/session'
 import { I, Reveal, SegTabs, Skel, Empty, ErrorBox, Field, useToast } from '../../components/ui'
-import { PageHead } from '../../components/layout'
-import { PARTNERS } from './Home'
+import { PageHead, Sheet } from '../../components/layout'
+const PARTNERS: [string, string][] = [
+  ['示範大學', 'building-columns'], ['示範科技大學', 'microchip'], ['示範教育大學', 'book'], ['示範高級中學', 'school'], ['示範市教育局', 'landmark'],
+  ['示範資安顧問公司', 'shield-halved'], ['示範雲端服務公司', 'cloud'], ['示範資訊學會', 'people-group'], ['示範網路中心', 'network-wired'], ['示範國民中學', 'school-flag'],
+]
 
 export function Partners() {
   useTitle('合作單位')
@@ -18,7 +21,7 @@ export function Partners() {
     { t: '產業夥伴', icon: 'handshake', d: '提供講師、實作平台與證照考試資源', list: ['示範資安顧問公司', '示範雲端服務公司', '示範資訊學會', '示範網路安全公司'] },
   ]
   return (
-    <>
+    <Sheet>
       <PageHead eyebrow="Partners" title="合作單位" desc="與各級學校、教育行政機關與產業夥伴一起推動校園資安。以下皆為示範名稱。" crumbs={[['合作單位']]} />
       <section className="section">
         <div className="container-xl">
@@ -36,7 +39,7 @@ export function Partners() {
           <Reveal className="text-center mt-5"><p className="text-secondary">想讓貴單位加入合作嗎？</p><Link to="/contact?topic=合作提案" className="btn btn-primary btn-lg"><I n="paper-plane" />提出合作提案</Link></Reveal>
         </div>
       </section>
-    </>
+    </Sheet>
   )
 }
 
@@ -51,8 +54,8 @@ export function Faq() {
   const counts = useMemo(() => Object.fromEntries(FAQ_CATEGORIES.map((c) => [c, (data?.faqs ?? []).filter((f) => f.category === c).length])), [data])
   const hi = (t: string) => { if (!kw) return t; const i = t.toLowerCase().indexOf(kw.toLowerCase()); return i < 0 ? t : <>{t.slice(0, i)}<mark className="px-0" style={{ background: '#FFF1A8' }}>{t.slice(i, i + kw.length)}</mark>{t.slice(i + kw.length)}</> }
   return (
-    <>
-      <PageHead eyebrow="FAQ" title="常見問題" desc="帳號、報名、上課與證書的常見問題；找不到答案歡迎與我們聯絡。" crumbs={[['常見問題']]} />
+    <Sheet>
+      <PageHead eyebrow="Frequently Asked Questions" title="常見問題" desc="帳號、報名、上課與證書的常見問題；找不到答案歡迎與我們聯絡。" crumbs={[['常見問題']]} />
       <section className="section-sm">
         <div className="container-xl" style={{ maxWidth: 920 }}>
           <div className="position-relative mb-3">
@@ -73,7 +76,7 @@ export function Faq() {
           <div className="panel mt-4 d-flex flex-wrap align-items-center gap-3"><span className="kpi p-0 border-0" style={{ width: 'auto' }}><span className="ic"><I n="headset" /></span></span><div className="flex-grow-1"><b>還有其他問題？</b><div className="small text-secondary">上班時間一個工作天內回覆</div></div><Link to="/contact" className="btn btn-primary">聯絡我們</Link></div>
         </div>
       </section>
-    </>
+    </Sheet>
   )
 }
 
@@ -97,8 +100,8 @@ export function Contact() {
     finally { setBusy(false) }
   }
   return (
-    <>
-      <PageHead eyebrow="Contact" title="聯絡我們" desc="課程諮詢、報名問題或合作提案，都可以留言給我們。" crumbs={[['聯絡我們']]} />
+    <Sheet>
+      <PageHead eyebrow="Contact Us" title="聯絡我們" desc="課程諮詢、報名問題或合作提案，都可以留言給我們。" crumbs={[['聯絡我們']]} />
       <section className="section-sm">
         <div className="container-xl">
           <div className="row g-4">
@@ -139,16 +142,16 @@ export function Contact() {
           </div>
         </div>
       </section>
-    </>
+    </Sheet>
   )
 }
 
 export function NotFound() {
   useTitle('找不到頁面')
   return (
-    <>
-      <PageHead title="找不到這個頁面" desc="網址可能打錯了，或頁面已經移除。" crumbs={[['404']]} />
+    <Sheet>
+      <PageHead eyebrow="Page Not Found" title="找不到這個頁面" desc="網址可能打錯了，或頁面已經移除。" crumbs={[['404']]} />
       <section className="section text-center"><div className="container-xl"><div className="num fw-bold" style={{ fontSize: '6rem', color: 'var(--teal-soft)', WebkitTextStroke: '2px var(--teal)' }}>404</div><Link to="/" className="btn btn-primary btn-lg mt-3"><I n="house" />回到首頁</Link></div></section>
-    </>
+    </Sheet>
   )
 }

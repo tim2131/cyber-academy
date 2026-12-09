@@ -1,217 +1,166 @@
-import { useMemo, useState } from 'react'
+// 首頁：依原設計稿——主視覺輪播、最新消息（左分類／右表格）、課程列表（分類膠囊＋表格）
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { motion } from 'motion/react'
-import { CATEGORIES, CATEGORY_INFO, type Category } from '@cta/shared'
+import { AnimatePresence, motion } from 'motion/react'
+import { CATEGORIES, NEWS_CATEGORIES, type Category } from '@cta/shared'
 import { api } from '../../lib/api'
-import { useFetch, useTitle } from '../../lib/hooks'
+import { useFetch, useTitle, reduced } from '../../lib/hooks'
 import { useSession, homeOf } from '../../lib/session'
 import { ymd } from '../../lib/format'
-import { I, Reveal, CountUp, SegTabs, Skel, ErrorBox } from '../../components/ui'
-import { CourseCard, type CourseCardT } from '../../components/course'
+import { I, Skel, ErrorBox } from '../../components/ui'
+import { SecTitle } from '../../components/layout'
+import { type CourseCardT } from '../../components/course'
 import { NetCanvas, Terminal } from '../../components/fx'
 
-interface HomeRes {
-  courses: CourseCardT[]
-  news: { id: number; category: string; title: string; summary: string; pinned: boolean; publishedAt: string }[]
-  stats: { learners: number; hours: number; courses: number; teachers: number; satisfaction: number }
-  categories: Record<Category, number>
+interface NewsRow { id: number; category: string; title: string; summary: string; pinned: boolean; publishedAt: string }
+interface HomeRes { courses: CourseCardT[]; news: NewsRow[]; categories: Record<Category, number> }
+interface Paged<T> { data: T[] }
+
+// 主視覺三張：每張是不同的動態背景，不使用外部圖片
+const SLIDES = [
+  { bg: 'radial-gradient(900px 500px at 75% 30%, rgba(155, 70, 220, .55), transparent 60%), radial-gradient(700px 400px at 20% 80%, rgba(62, 182, 210, .45), transparent 60%), linear-gradient(135deg, #12082A, #1D0F45 50%, #0B2A44)', title: <>把資安能力<br />留在校園裡</>, text: '為學校資訊人員規劃的資安課程：管理制度、攻防實作到國際證照，線上與實體一站完成。', cta: ['/courses', '瀏覽課程'] as const, side: 'terminal' },
+  { bg: 'radial-gradient(800px 500px at 70% 40%, rgba(221, 75, 57, .5), transparent 60%), linear-gradient(135deg, #2F3845, #1E2530 60%, #3A2230)', title: <>115 年度課程<br />開放報名中</>, text: '職能、專業、證照、通識四大類課程，依職務選擇起點；額滿課程可登記備取。', cta: ['/courses?state=open', '查看開放課程'] as const, side: 'shield' },
+  { bg: 'radial-gradient(800px 500px at 72% 35%, rgba(83, 182, 62, .45), transparent 60%), radial-gradient(600px 400px at 15% 85%, rgba(62, 182, 210, .35), transparent 60%), linear-gradient(135deg, #0E2330, #123A3A 60%, #1C3B22)', title: <>學習歷程<br />與研習證明數位化</>, text: '完成章節、測驗與問卷就能下載研習證明，時數自動累積到個人學習歷程。', cta: ['/login', '示範帳號登入'] as const, side: 'cert' },
+]
+
+function Hero() {
+  const [i, setI] = useState(0)
+  const [pause, setPause] = useState(false)
+  useEffect(() => {
+    if (pause || reduced()) return
+    const t = setTimeout(() => setI((x) => (x + 1) % SLIDES.length), 6500)
+    return () => clearTimeout(t)
+  }, [i, pause])
+  const s = SLIDES[i]
+  return (
+    <section className="hero-carousel" onMouseEnter={() => setPause(true)} onMouseLeave={() => setPause(false)} aria-roledescription="輪播" aria-label="主視覺">
+      <AnimatePresence initial={false}>
+        <motion.div key={i} className="slide" style={{ background: s.bg }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.9 }}>
+          <NetCanvas density={0.00008} />
+          <div className="container-xl h-100 position-relative">
+            <div className="row h-100 align-items-center g-4">
+              <div className="col-lg-6">
+                <div className="copy">
+                  <motion.h2 initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.15 }}>{s.title}</motion.h2>
+                  <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.25 }}>{s.text}</motion.p>
+                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }}><Link to={s.cta[0]} className="btn btn-primary btn-lg px-4">{s.cta[1]}<I n="arrow-right" /></Link></motion.div>
+                </div>
+              </div>
+              <div className="col-lg-6 d-none d-lg-block">
+                <motion.div initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.8, delay: 0.2 }} className="d-flex justify-content-end">
+                  {s.side === 'terminal' && <div style={{ width: 'min(100%, 520px)' }}><Terminal /></div>}
+                  {s.side === 'shield' && <img src="/logo.svg" alt="" style={{ height: 300, filter: 'drop-shadow(0 30px 50px rgba(0,0,0,.45))' }} />}
+                  {s.side === 'cert' && (
+                    <div className="bg-white text-ink rounded-4 p-4 shadow-lg" style={{ width: 380, transform: 'rotate(-3deg)' }}>
+                      <div className="d-flex align-items-center gap-2 mb-2"><img src="/logo.svg" alt="" height={34} /><b>研習證明</b></div>
+                      <div className="small text-secondary mb-3">CERTIFICATE OF COMPLETION</div>
+                      <div className="fw-bold fs-5 mb-1">課程名稱</div>
+                      <div className="small text-secondary">研習時數與測驗成績由系統自動帶入</div>
+                      <div className="mt-3 pt-3 border-top d-flex justify-content-between small"><span className="mono">證書編號 CSA-…</span><span style={{ color: 'var(--coral)', fontWeight: 800 }}>學院印信</span></div>
+                    </div>
+                  )}
+                </motion.div>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      </AnimatePresence>
+      <button className="arrow l" onClick={() => setI((i + SLIDES.length - 1) % SLIDES.length)} aria-label="上一張"><I n="chevron-left" /></button>
+      <button className="arrow r" onClick={() => setI((i + 1) % SLIDES.length)} aria-label="下一張"><I n="chevron-right" /></button>
+      <div className="dots">{SLIDES.map((_, k) => <button key={k} className={k === i ? 'on' : ''} onClick={() => setI(k)} aria-label={`第 ${k + 1} 張`} aria-current={k === i} />)}</div>
+    </section>
+  )
 }
-export const PARTNERS: [string, string][] = [
-  ['示範大學', 'building-columns'], ['示範科技大學', 'microchip'], ['示範教育大學', 'book'], ['示範高級中學', 'school'], ['示範市教育局', 'landmark'],
-  ['示範資安顧問公司', 'shield-halved'], ['示範雲端服務公司', 'cloud'], ['示範資訊學會', 'people-group'], ['示範網路中心', 'network-wired'], ['示範國民中學', 'school-flag'],
-]
-const STEPS = [
-  { icon: 'magnifying-glass', t: '找課程', d: '依職務、分類、上課方式篩選，看清楚時數與名額。' },
-  { icon: 'file-signature', t: '線上報名', d: '填寫報名動機送出，審核結果會出現在學員專區。' },
-  { icon: 'laptop-code', t: '上課學習', d: '線上課程隨時看，實體課程現場簽到，進度自動記錄。' },
-  { icon: 'award', t: '取得證書', d: '完成測驗與問卷就能下載研習證明，時數累積到學習歷程。' },
-]
+
+function NewsBlock() {
+  const nav = useNavigate()
+  const [cat, setCat] = useState('')
+  const { data, error, reload } = useFetch(() => api.get<Paged<NewsRow>>('/news', { category: cat }), [cat])
+  const rows = (data?.data ?? []).slice(0, 5)
+  return (
+    <section className="news-split">
+      <div className="l">
+        <SecTitle zh="最新消息" en="News" />
+        <div className="cat-pills" role="tablist" aria-label="消息分類">
+          {[['', '全部消息'], ...NEWS_CATEGORIES.map((c) => [c, c])].map(([v, t]) => (
+            <motion.button key={v || 'all'} role="tab" aria-selected={cat === v} className={cat === v ? 'on' : ''} onClick={() => setCat(v)} whileTap={{ scale: 0.96 }}>{t}</motion.button>
+          ))}
+        </div>
+      </div>
+      <div className="r">
+        {error ? <ErrorBox msg={error} onRetry={reload} /> : (
+          <div style={{ borderRadius: 4, overflow: 'hidden' }}>
+            <table className="otable">
+              <thead><tr><th style={{ width: 130 }}>發布日期</th><th style={{ width: 110 }}>文章分類</th><th>文章標題</th></tr></thead>
+              <tbody>
+                <AnimatePresence mode="popLayout">
+                  {data ? rows.map((x, k) => (
+                    <motion.tr key={`${cat}-${x.id}`} className="go" onClick={() => nav(`/news/${x.id}`)} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ delay: k * 0.05 }}>
+                      <td className="mono small">{ymd(x.publishedAt)}</td>
+                      <td><span className="tag-cyan">{x.category}</span></td>
+                      <td className="t">{x.pinned && <I n="thumbtack" className="me-2" />}<Link to={`/news/${x.id}`} className="text-reset text-decoration-none">{x.title}</Link></td>
+                    </motion.tr>
+                  )) : [0, 1, 2, 3, 4].map((k) => <tr key={k}><td colSpan={3}><Skel h={18} /></td></tr>)}
+                </AnimatePresence>
+                {data && rows.length === 0 && <tr><td colSpan={3} className="text-secondary py-4">這個分類目前沒有消息</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div className="text-center text-lg-end mt-4"><Link to={`/news${cat ? `?category=${encodeURIComponent(cat)}` : ''}`} className="btn-more">查看更多</Link></div>
+      </div>
+    </section>
+  )
+}
+
+function CourseBlock({ data }: { data: HomeRes | null }) {
+  const nav = useNavigate()
+  const [cat, setCat] = useState('')
+  const list = useMemo(() => (data?.courses ?? []).filter((c) => !cat || c.category === cat).slice(0, 5), [data, cat])
+  return (
+    <section className="course-sec">
+      <div className="container-xl">
+        <SecTitle zh="課程列表" en="Course List" />
+        <div className="tab-pills" role="tablist" aria-label="課程分類">
+          {[['', '全部課程'], ...CATEGORIES.map((c) => [c, `資安${c.replace('訓練', '')}訓練課程`])].map(([v, t]) => (
+            <motion.button key={v || 'all'} role="tab" aria-selected={cat === v} className={cat === v ? 'on' : ''} onClick={() => setCat(v)} whileTap={{ scale: 0.96 }}>{t}</motion.button>
+          ))}
+        </div>
+        <div className="shadow-sm" style={{ borderRadius: 4, overflow: 'hidden' }}>
+          <table className="otable">
+            <thead><tr><th style={{ width: 140 }}>開課日期</th><th style={{ width: 170 }}>開課類別</th><th>課程名稱</th><th style={{ width: 140 }}>報名截止日</th><th style={{ width: 140 }}>課程瀏覽</th></tr></thead>
+            <tbody>
+              <AnimatePresence mode="popLayout">
+                {data ? list.map((c, k) => (
+                  <motion.tr key={`${cat}-${c.id}`} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ delay: k * 0.05 }}>
+                    <td className="mono small">{ymd(c.startDate)}</td>
+                    <td>資安{c.category}課程</td>
+                    <td className="t">{c.title}<span className="d-block small text-secondary fw-normal">{c.code}・{c.hours} 小時・名額 {c.taken}/{c.capacity}</span></td>
+                    <td className="mono small">{ymd(c.deadline)}</td>
+                    <td className="btns"><button className="btn-view" onClick={() => nav(`/courses/${c.id}`)}><I n="eye" />查看課程</button></td>
+                  </motion.tr>
+                )) : [0, 1, 2, 3, 4].map((k) => <tr key={k}><td colSpan={5}><Skel h={18} /></td></tr>)}
+              </AnimatePresence>
+              {data && list.length === 0 && <tr><td colSpan={5} className="text-secondary py-4">這個分類目前沒有開放報名的課程，<Link to={`/courses?category=${encodeURIComponent(cat)}`}>看看全部課程</Link></td></tr>}
+            </tbody>
+          </table>
+        </div>
+        <div className="text-center text-md-end mt-4"><Link to={`/courses${cat ? `?category=${encodeURIComponent(cat)}` : ''}`} className="btn-more">查看更多</Link></div>
+      </div>
+    </section>
+  )
+}
 
 export default function Home() {
   useTitle('')
-  const nav = useNavigate()
   const { me } = useSession()
   const { data, error, reload } = useFetch(() => api.get<HomeRes>('/home'), [])
-  const [cat, setCat] = useState('')
-  const [kw, setKw] = useState('')
-  const list = useMemo(() => (data?.courses ?? []).filter((c) => !cat || c.category === cat).slice(0, 6), [data, cat])
-  const pinned = data?.news.find((x) => x.pinned) ?? data?.news[0]
-  const rest = (data?.news ?? []).filter((x) => x !== pinned).slice(0, 5)
-
   return (
     <>
-      {/* 主視覺 */}
-      <section className="hero">
-        <div className="grid-bg" />
-        <NetCanvas />
-        <div className="container-xl position-relative">
-          <div className="row align-items-center g-5">
-            <div className="col-lg-6">
-              <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="hero-pill mb-4"><b>NEW</b>115 年度課程開放報名中<I n="arrow-right" className="small" /></motion.div>
-              <motion.h1 initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}>
-                把資安能力<br /><span className="grad">留在校園裡</span>
-              </motion.h1>
-              <motion.p className="lead mt-3 mb-4" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.18 }}>
-                為學校資訊人員設計的資安課程平台。從管理制度、攻防實作到國際證照，線上與實體課程一站完成報名、上課、測驗與證書。
-              </motion.p>
-              <motion.form initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.26 }} className="d-flex gap-2 mb-4" style={{ maxWidth: 520 }} onSubmit={(e) => { e.preventDefault(); nav(`/courses${kw.trim() ? `?q=${encodeURIComponent(kw.trim())}` : ''}`) }}>
-                <div className="position-relative flex-grow-1">
-                  <I n="magnifying-glass" className="position-absolute top-50 translate-middle-y" />
-                  <input className="form-control form-control-lg" style={{ paddingLeft: '2.75rem', background: 'rgba(255,255,255,.96)', border: 0 }} placeholder="搜尋課程，例如：滲透測試、ISO 27001" value={kw} onChange={(e) => setKw(e.target.value)} aria-label="搜尋課程" />
-                </div>
-                <button className="btn btn-glow btn-lg flex-none">搜尋</button>
-              </motion.form>
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }} className="d-flex flex-wrap gap-2">
-                <Link to="/courses" className="btn btn-ghost-light"><I n="book-open" />瀏覽全部課程</Link>
-                {me ? <Link to={homeOf(me.role)} className="btn btn-ghost-light"><I n="house-user" />前往{me.role === 'admin' ? '管理後台' : '學員專區'}</Link>
-                  : <Link to="/login" className="btn btn-ghost-light"><I n="user-shield" />示範帳號登入</Link>}
-              </motion.div>
-            </div>
-            <div className="col-lg-6 d-none d-md-block">
-              <motion.div className="position-relative" initial={{ opacity: 0, y: 30, rotate: -1 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ duration: 1, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}>
-                <Terminal />
-                <motion.div className="float-badge" style={{ left: -28, bottom: -26 }} animate={{ y: [0, -8, 0] }} transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}>
-                  <span className="ic" style={{ background: 'var(--green)' }}><I n="certificate" /></span><span><b className="d-block">研習證明已核發</b><small className="text-secondary">個人資料保護法校園實務</small></span>
-                </motion.div>
-                <motion.div className="float-badge" style={{ right: -14, top: -24 }} animate={{ y: [0, 8, 0] }} transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut', delay: 1 }}>
-                  <span className="ic" style={{ background: 'var(--teal)' }}><I n="user-check" /></span><span><b className="d-block">正取通知</b><small className="text-secondary">網頁滲透測試入門</small></span>
-                </motion.div>
-              </motion.div>
-            </div>
-          </div>
-          <div className="stat-strip">
-            {data ? <>
-              <div><b><CountUp to={data.stats.learners} /></b><span>累計學員人次</span></div>
-              <div><b><CountUp to={data.stats.hours} suffix="+" /></b><span>累計研習時數</span></div>
-              <div><b><CountUp to={data.stats.courses} /></b><span>開設課程</span></div>
-              <div><b><CountUp to={data.stats.satisfaction} dec={1} suffix=" / 5" /></b><span>課後滿意度</span></div>
-            </> : [0, 1, 2, 3].map((i) => <div key={i}><Skel h={34} w={90} className="mb-2 opacity-25" /><Skel h={12} w={70} className="opacity-25" /></div>)}
-          </div>
-        </div>
-      </section>
-
-      {/* 課程分類 */}
-      <section className="section">
-        <div className="container-xl">
-          <Reveal className="text-center mb-5"><div className="eyebrow">Learning tracks</div><h2 className="section-title">四大類課程，對應不同職務</h2><p className="lead-muted mx-auto">不論是第一次接觸資安的教職員，還是要考國際證照的資訊組長，都能找到適合的起點。</p></Reveal>
-          <div className="row g-3 g-lg-4">
-            {CATEGORIES.map((c, i) => (
-              <div key={c} className="col-6 col-lg-3">
-                <Reveal delay={i * 0.08} className="h-100">
-                  <Link to={`/courses?category=${encodeURIComponent(c)}`} className={`cat-tile tone-${CATEGORY_INFO[c].tone}`}>
-                    <span className="n">0{i + 1}</span>
-                    <span className="ic"><I n={CATEGORY_INFO[c].icon} /></span>
-                    <h3>{c}</h3>
-                    <p className="d-none d-sm-block">{CATEGORY_INFO[c].desc}</p>
-                    <span className="go">{data ? `${data.categories[c] ?? 0} 門課程` : '…'}<I n="arrow-right" /></span>
-                  </Link>
-                </Reveal>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 開放報名課程 */}
-      <section className="section pt-0">
-        <div className="container-xl">
-          <Reveal className="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
-            <div><div className="eyebrow">Open for enrollment</div><h2 className="section-title mb-0">近期開放報名</h2></div>
-            <Link to="/courses?state=open" className="btn btn-soft">全部開放課程<I n="arrow-right" /></Link>
-          </Reveal>
-          <div className="mb-4"><SegTabs layout="home" value={cat} onChange={setCat} items={[{ v: '', t: '全部' }, ...CATEGORIES.map((c) => ({ v: c, t: c }))]} /></div>
-          {error ? <ErrorBox msg={error} onRetry={reload} /> : (
-            <div className="row g-4">
-              {data ? list.map((c, i) => <div key={c.id} className="col-md-6 col-lg-4"><Reveal delay={(i % 3) * 0.06} className="h-100"><CourseCard c={c} /></Reveal></div>)
-                : [0, 1, 2].map((i) => <div key={i} className="col-md-6 col-lg-4"><Skel h={360} r={18} /></div>)}
-              {data && list.length === 0 && <div className="col-12 text-center text-secondary py-5">這個分類目前沒有開放報名的課程，<Link to={`/courses?category=${encodeURIComponent(cat)}`}>看看已截止的課程</Link></div>}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* 學習流程 */}
-      <section className="section" style={{ background: 'linear-gradient(160deg,#071A27,#0B2233 60%,#0D3346)', color: '#fff' }}>
-        <div className="container-xl">
-          <Reveal className="text-center mb-5"><div className="eyebrow" style={{ color: 'var(--teal-bright)' }}>How it works</div><h2 className="section-title text-white">四個步驟，完成一門課</h2></Reveal>
-          <div className="row g-4 position-relative">
-            <motion.div className="d-none d-lg-block position-absolute" style={{ top: 34, left: '12.5%', right: '12.5%', width: 'auto', padding: 0, height: 2, background: 'linear-gradient(90deg,#45BFBD,#53B63E,#F4D70B)', transformOrigin: 'left', zIndex: 0 }} initial={{ scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: true }} transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }} />
-            {STEPS.map((s, i) => (
-              <div key={s.t} className="col-6 col-lg-3 text-center position-relative">
-                <Reveal delay={0.2 + i * 0.15}>
-                  <div className="mx-auto mb-3 d-grid" style={{ width: 68, height: 68, borderRadius: 20, placeItems: 'center', background: '#0F2E40', border: '1px solid rgba(69,191,189,.4)', color: 'var(--teal-bright)', fontSize: '1.5rem', position: 'relative', zIndex: 1 }}><I n={s.icon} /></div>
-                  <div className="mono small" style={{ color: 'rgba(255,255,255,.45)' }}>STEP 0{i + 1}</div>
-                  <h3 className="h5 text-white mt-1">{s.t}</h3>
-                  <p className="small mb-0" style={{ color: 'rgba(255,255,255,.65)' }}>{s.d}</p>
-                </Reveal>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 最新消息 */}
-      <section className="section">
-        <div className="container-xl">
-          <Reveal className="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
-            <div><div className="eyebrow">Latest news</div><h2 className="section-title mb-0">最新消息</h2></div>
-            <Link to="/news" className="btn btn-soft">更多消息<I n="arrow-right" /></Link>
-          </Reveal>
-          <div className="row g-4">
-            <div className="col-lg-5">
-              {pinned ? (
-                <Reveal className="h-100">
-                  <Link to={`/news/${pinned.id}`} className="d-flex flex-column h-100 p-4 rounded-4 text-decoration-none card-lift" style={{ background: 'linear-gradient(150deg,#0F7F7D,#13324A)', color: '#fff', minHeight: 280 }}>
-                    <div className="d-flex gap-2 mb-3"><span className="badge bg-warning text-dark"><I n="thumbtack" className="me-1" />置頂</span><span className="badge" style={{ background: 'rgba(255,255,255,.15)' }}>{pinned.category}</span></div>
-                    <h3 className="h4 text-white" style={{ lineHeight: 1.45 }}>{pinned.title}</h3>
-                    <p style={{ color: 'rgba(255,255,255,.75)' }}>{pinned.summary}</p>
-                    <div className="mt-auto d-flex justify-content-between align-items-center small" style={{ color: 'rgba(255,255,255,.7)' }}><span className="mono">{ymd(pinned.publishedAt)}</span><span className="fw-semibold text-white">閱讀全文 <I n="arrow-right" /></span></div>
-                  </Link>
-                </Reveal>
-              ) : <Skel h={280} r={16} />}
-            </div>
-            <div className="col-lg-7">
-              <div className="table-card">
-                {data ? rest.map((x, i) => (
-                  <Reveal key={x.id} delay={i * 0.05} y={10}>
-                    <Link to={`/news/${x.id}`} className="d-flex align-items-center gap-3 px-4 py-3 text-decoration-none text-ink border-bottom news-row">
-                      <span className="mono small text-secondary flex-none" style={{ width: 86 }}>{ymd(x.publishedAt)}</span>
-                      <span className="badge badge-soft-teal flex-none">{x.category}</span>
-                      <span className="fw-semibold text-truncate flex-grow-1">{x.title}</span>
-                      <I n="chevron-right" className="small text-secondary flex-none" />
-                    </Link>
-                  </Reveal>
-                )) : [0, 1, 2, 3, 4].map((i) => <div key={i} className="px-4 py-3 border-bottom"><Skel h={18} /></div>)}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 合作單位 */}
-      <section className="section-sm pt-0">
-        <div className="container-xl">
-          <p className="text-center text-secondary small mb-3"><I n="handshake" className="me-1 text-teal" />與各級學校及教育單位一起推動校園資安（示範名稱）</p>
-          <div className="marquee"><div className="track">{[...PARTNERS, ...PARTNERS].map(([t, ic], i) => <span key={i} className="partner-chip"><I n={ic} />{t}</span>)}</div></div>
-        </div>
-      </section>
-
-      {/* 行動呼籲 */}
-      <section className="section-sm">
-        <div className="container-xl">
-          <Reveal>
-            <div className="position-relative overflow-hidden rounded-5 p-4 p-lg-5 text-white" style={{ background: 'radial-gradient(500px 240px at 90% 0%, rgba(244,215,11,.25), transparent 60%), linear-gradient(120deg,#0F7F7D,#13324A)' }}>
-              <div className="row align-items-center g-4">
-                <div className="col-lg-8"><h2 className="text-white mb-2" style={{ fontSize: 'clamp(1.5rem,1.1rem + 1.2vw,2.2rem)' }}>今年的研習時數，從這裡開始累積</h2><p className="mb-0" style={{ color: 'rgba(255,255,255,.8)' }}>註冊帳號後即可報名課程；也可以直接用示範帳號體驗學員與管理者兩種角色。</p></div>
-                <div className="col-lg-4 d-flex flex-wrap gap-2 justify-content-lg-end">
-                  <Link to="/register" className="btn btn-light btn-lg text-ink"><I n="user-plus" />免費註冊</Link>
-                  <Link to="/login" className="btn btn-ghost-light btn-lg">示範登入</Link>
-                </div>
-              </div>
-            </div>
-          </Reveal>
-        </div>
-      </section>
+      <Hero />
+      <NewsBlock />
+      {error ? <div className="container-xl py-4"><ErrorBox msg={error} onRetry={reload} /></div> : <CourseBlock data={data} />}
+      {me && <div className="text-center py-3" style={{ background: 'var(--cream)' }}><Link to={homeOf(me.role)} className="btn btn-slate btn-sm"><I n="house-user" />前往{me.role === 'admin' ? '管理後台' : '學員專區'}</Link></div>}
     </>
   )
 }

@@ -43,6 +43,18 @@ describe('訪客', () => {
     const p2 = await agent.get('/api/courses').query({ page: 2 }).expect(200)
     expect(p2.body.data.length).toBe(6)
   })
+  it('統計數字與瀏覽人次都來自資料庫', async () => {
+    const { agent } = await guest()
+    const a = (await agent.get('/api/session').expect(200)).body.visits as number
+    const b = (await agent.get('/api/session').expect(200)).body.visits as number
+    expect(b).toBe(a + 1)
+    const st = (await agent.get('/api/stats').expect(200)).body
+    const all = (await agent.get('/api/courses').expect(200)).body.total
+    expect(st.stats.courses).toBe(all)
+    expect(st.byCategory.reduce((x: number, c: { courses: number }) => x + c.courses, 0)).toBe(all)
+    expect(st.stats.learners).toBeGreaterThan(0)
+    expect(st.stats.satisfaction).toBeGreaterThan(0)
+  })
   it('消息分頁與瀏覽次數', async () => {
     const { agent } = await guest()
     const l = await agent.get('/api/news').expect(200)

@@ -9,6 +9,7 @@ import { useSession, type Me } from '../../lib/session'
 import { range, ymd, today, md, initial } from '../../lib/format'
 import { I, Pager, SearchBox, FSelect, SegTabs, Found, Skel, Empty, ErrorBox, Reveal, Ring, Fill, StatusBadge, Confirm, Field, PwInput, PwMeter, CountUp, useToast } from '../../components/ui'
 import { Cover, MODE_ICON } from '../../components/course'
+import { SecTitle } from '../../components/layout'
 
 /* ---------------------------------------------------------------- 型別 */
 interface Learn {
@@ -22,7 +23,12 @@ interface EnrRes extends Paged<Enr> { counts: Record<string, number> }
 interface History { summary: { courses: number; hours: number; inProgress: number; goal: number; yearHours: number }; byCategory: Record<string, number>; months: number[]; items: Learn[] }
 
 const Title = ({ eyebrow, title, desc, children }: { eyebrow: string; title: string; desc?: string; children?: React.ReactNode }) => (
-  <div className="page-title"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1>{desc && <p>{desc}</p>}</div>{children}</div>
+  <div className="page-title">
+    <div className="crumbs-l"><Link to="/" className="text-reset">首頁</Link> <I n="chevron-right" className="small mx-1" /> <Link to="/my" className="text-reset">學員專區</Link> <I n="chevron-right" className="small mx-1" /> <span className="cur">{title}</span></div>
+    <SecTitle zh={title} en={eyebrow} />
+    {desc && <p className="text-secondary">{desc}</p>}
+    {children && <div className="tools">{children}</div>}
+  </div>
 )
 const Reqs = ({ l }: { l: Learn }) => (
   <div className="steps-req">
@@ -120,7 +126,7 @@ function Enrollments() {
   const tabs = [{ v: '', t: '全部', n: data?.counts[''] }, ...(['pending', 'accepted', 'waitlist', 'rejected', 'cancelled'] as EnrollStatus[]).map((s) => ({ v: s, t: ENROLL_STATUS[s].label, n: data?.counts[s] ?? 0 }))]
   return (
     <>
-      <Title eyebrow="My enrollments" title="報名課程瀏覽及取消" desc="課程開始前可以自行取消；取消後名額會自動遞補給備取學員。"><Link to="/courses" className="btn btn-primary"><I n="plus" />報名新課程</Link></Title>
+      <Title eyebrow="My Enrollments" title="報名課程瀏覽及取消" desc="課程開始前可以自行取消；取消後名額會自動遞補給備取學員。"><Link to="/courses" className="btn btn-primary"><I n="plus" />報名新課程</Link></Title>
       <div className="mb-3"><SegTabs layout="enr" value={q.status} onChange={(v) => set({ status: v })} items={tabs} /></div>
       <div className="filter-bar mb-3"><SearchBox value={q.q} onSearch={(v) => set({ q: v })} placeholder="課程名稱或代碼" /><FSelect label="上課方式" value={q.mode} onChange={(v) => set({ mode: v })} options={Object.entries(MODES) as [string, string][]} /></div>
       <div className="mb-3"><Found total={data?.total ?? 0} active={active} onClear={clear} /></div>
@@ -163,7 +169,7 @@ function OnlineList() {
   const list = (data?.items ?? []).filter((l) => (tab === 'done' ? !!l.completedAt : !l.completedAt))
   return (
     <>
-      <Title eyebrow="Online learning" title="線上課程上課" desc="看完全部章節後即可進行測驗；測驗 80 分以上並填寫問卷就完成課程。" />
+      <Title eyebrow="Online Courses" title="線上課程上課" desc="看完全部章節後即可進行測驗；測驗 80 分以上並填寫問卷就完成課程。" />
       <div className="mb-3"><SegTabs layout="online" value={tab} onChange={setTab} items={[{ v: 'doing', t: '進行中', n: data?.items.filter((l) => !l.completedAt).length }, { v: 'done', t: '已完成', n: data?.items.filter((l) => l.completedAt).length }]} /></div>
       {error ? <ErrorBox msg={error} onRetry={reload} /> : !data ? <Skel h={240} r={18} /> : list.length === 0 ? <div className="panel"><Empty icon="circle-play" title={tab === 'done' ? '還沒有完成的線上課程' : '沒有進行中的線上課程'} text="報名線上或混成課程，錄取後就會出現在這裡。"><Link to="/courses?mode=online" className="btn btn-primary">找線上課程</Link></Empty></div> : (
         <div className="row g-4">{list.map((l, i) => (
@@ -357,7 +363,7 @@ function Onsite() {
   const t = today()
   return (
     <>
-      <Title eyebrow="On-site classes" title="實體課程上課" desc="上課當天點選日期完成簽到；全勤並完成測驗與問卷即可取得研習證明。" />
+      <Title eyebrow="On-site Courses" title="實體課程上課" desc="上課當天點選日期完成簽到；全勤並完成測驗與問卷即可取得研習證明。" />
       {error ? <ErrorBox msg={error} onRetry={reload} /> : !data ? <Skel h={240} r={18} /> : data.items.length === 0 ? <div className="panel"><Empty icon="building-columns" title="沒有實體課程" text="報名實體或混成課程並錄取後會出現在這裡。"><Link to="/courses?mode=onsite" className="btn btn-primary">找實體課程</Link></Empty></div> : data.items.map((l, i) => (
         <Reveal key={l.id} delay={i * 0.05} className="panel">
           <div className="d-flex flex-wrap align-items-start gap-3 mb-3">
@@ -400,7 +406,7 @@ function HistoryPage() {
   let acc = 0
   return (
     <>
-      <Title eyebrow="Learning record" title="學習歷程" desc="完成的課程、研習時數與證書都保存在這裡。"><button className="btn btn-light" onClick={() => window.print()}><I n="print" />列印歷程</button></Title>
+      <Title eyebrow="Learning History" title="學習歷程" desc="完成的課程、研習時數與證書都保存在這裡。"><button className="btn btn-light" onClick={() => window.print()}><I n="print" />列印歷程</button></Title>
       <div className="row g-3 mb-4">
         <div className="col-md-4"><div className="kpi dark h-100"><div className="k"><span className="ic"><I n="bullseye" /></span>年度時數目標</div>{data ? <div className="d-flex align-items-center gap-3 mt-2"><Ring value={(data.summary.yearHours / data.summary.goal) * 100} size={84} stroke={8} label={<span className="text-white">{Math.round((data.summary.yearHours / data.summary.goal) * 100)}%</span>} /><div><div className="v mt-0 text-white">{data.summary.yearHours}<small>/ {data.summary.goal} 小時</small></div><div className="d">還差 {Math.max(0, data.summary.goal - data.summary.yearHours)} 小時達標</div></div></div> : <Skel h={84} className="opacity-25 mt-2" />}</div></div>
         <div className="col-6 col-md-4"><div className="kpi h-100"><div className="k"><span className="ic"><I n="award" /></span>完成課程</div><div className="v">{data ? <CountUp to={data.summary.courses} /> : '–'}<small>門</small></div><div className="d">進行中 {data?.summary.inProgress ?? '–'} 門</div></div></div>
@@ -490,7 +496,7 @@ function Profile() {
   const inp = (k: keyof typeof f, p: Record<string, unknown> = {}) => <input className={`form-control${errs[k] ? ' is-invalid' : ''}`} value={f[k]} onChange={up(k)} {...p} />
   return (
     <>
-      <Title eyebrow="Profile" title="個人資料修改" desc="服務單位與職稱會顯示在研習證明上，請保持最新。" />
+      <Title eyebrow="Edit Profile" title="個人資料修改" desc="服務單位與職稱會顯示在研習證明上，請保持最新。" />
       <form className="panel" onSubmit={submit} noValidate>
         <div className="d-flex align-items-center gap-3 pb-4 mb-4 border-bottom"><span className="avatar xl">{initial(f.name || me?.name || '')}</span><div><b className="d-block fs-5">{me?.name}</b><span className="text-secondary small">{me?.email}</span><div className="small text-secondary">登入帳號（電子信箱）無法修改</div></div></div>
         <div className="row gx-3">
@@ -524,7 +530,7 @@ function Password() {
   }
   return (
     <>
-      <Title eyebrow="Security" title="變更密碼" desc="建議定期更換密碼，並避免與其他網站使用相同密碼。" />
+      <Title eyebrow="Change Password" title="變更密碼" desc="建議定期更換密碼，並避免與其他網站使用相同密碼。" />
       <div className="row g-4">
         <div className="col-lg-7">
           {ok ? <div className="panel ok-card"><motion.div className="ic" initial={{ scale: 0 }} animate={{ scale: 1 }}><I n="shield-halved" /></motion.div><h2 className="h4">密碼變更完成</h2><p className="text-secondary">下次登入請使用新密碼。</p><button className="btn btn-light" onClick={() => { setOk(false); setF({ current: '', next: '', confirm: '' }) }}>完成</button></div> : (

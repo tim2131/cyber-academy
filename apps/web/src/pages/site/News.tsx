@@ -4,7 +4,7 @@ import { api, type Paged } from '../../lib/api'
 import { useFetch, useQueryState, useTitle } from '../../lib/hooks'
 import { ymd, n } from '../../lib/format'
 import { I, Pager, SearchBox, FSelect, SegTabs, Found, Skel, Empty, ErrorBox, Reveal } from '../../components/ui'
-import { PageHead } from '../../components/layout'
+import { PageHead, Sheet } from '../../components/layout'
 
 interface NewsItem { id: number; category: string; title: string; summary: string; pinned: boolean; views: number; publishedAt: string }
 interface NewsRes extends Paged<NewsItem> { counts: Record<string, number>; facets: { years: number[] } }
@@ -15,8 +15,8 @@ export function NewsList() {
   const { q, page, set, clear, active, key } = useQueryState(['category', 'q', 'year'] as const)
   const { data, error, loading, reload } = useFetch(() => api.get<NewsRes>('/news', { ...q, page }), [key])
   return (
-    <>
-      <PageHead eyebrow="News" title="最新消息" desc="課程公告、招生資訊、活動與成果發布。" crumbs={[['最新消息']]} />
+    <Sheet>
+      <PageHead eyebrow="Latest News" title="最新消息" desc="課程公告、招生資訊、活動與成果發布。" crumbs={[['最新消息']]} />
       <section className="section-sm">
         <div className="container-xl">
           <div className="mb-3"><SegTabs layout="news" value={q.category} onChange={(v) => set({ category: v })} items={[{ v: '', t: '全部', n: data?.counts[''] }, ...NEWS_CATEGORIES.map((c) => ({ v: c, t: c, icon: CAT_ICON[c], n: data?.counts[c] ?? 0 }))]} /></div>
@@ -54,7 +54,7 @@ export function NewsList() {
           {data && <Pager page={data.page} pages={data.pages} total={data.total} per={data.per} onPage={(p) => set({ page: p })} unit="則" />}
         </div>
       </section>
-    </>
+    </Sheet>
   )
 }
 
@@ -63,13 +63,15 @@ export function NewsDetail() {
   const { id } = useParams()
   const { data, error, reload } = useFetch(() => api.get<NewsDetailRes>(`/news/${id}`), [id])
   useTitle(data?.news.title ?? '最新消息')
-  if (error) return <><PageHead title="最新消息" crumbs={[['最新消息', '/news']]} /><div className="container-xl section-sm"><ErrorBox msg={error} onRetry={reload} /></div></>
+  if (error) return <Sheet><PageHead title="最新消息" crumbs={[['最新消息', '/news']]} /><div className="container-xl section-sm"><ErrorBox msg={error} onRetry={reload} /></div></Sheet>
   const x = data?.news
   return (
-    <>
-      <PageHead eyebrow={x?.category ?? 'News'} title={x?.title ?? '載入中…'} crumbs={[['最新消息', '/news'], [x?.category ?? '…']]}>
-        {x && <div className="d-flex flex-wrap gap-3 mt-3 small" style={{ color: 'rgba(255,255,255,.7)' }}><span><I n="calendar" className="me-1" />{ymd(x.publishedAt)}</span><span><I n="eye" className="me-1" />{n(x.views)} 次瀏覽</span>{x.pinned && <span className="text-warning"><I n="thumbtack" className="me-1" />置頂公告</span>}</div>}
-      </PageHead>
+    <Sheet>
+      <PageHead eyebrow="Latest News" title="最新消息" crumbs={[['最新消息', '/news'], [x?.category ?? '…']]} />
+      {x && <div className="mb-3">
+        <div className="d-flex flex-wrap align-items-center gap-2 mb-2"><span className="tag-cyan">{x.category}</span>{x.pinned && <span className="badge bg-warning text-dark"><I n="thumbtack" className="me-1" />置頂</span>}<span className="small text-secondary"><I n="calendar" className="me-1" />{ymd(x.publishedAt)}</span><span className="small text-secondary"><I n="eye" className="me-1" />{n(x.views)} 次瀏覽</span></div>
+        <h2 className="h3 fw-bold text-ink mb-0">{x.title}</h2>
+      </div>}
       <section className="section-sm">
         <div className="container-xl">
           <div className="row g-4">
@@ -94,6 +96,6 @@ export function NewsDetail() {
           </div>
         </div>
       </section>
-    </>
+    </Sheet>
   )
 }

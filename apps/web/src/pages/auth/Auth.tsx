@@ -6,26 +6,18 @@ import { api, ApiError } from '../../lib/api'
 import { useTitle } from '../../lib/hooks'
 import { useSession, homeOf, type Me } from '../../lib/session'
 import { I, Field, PwInput, PwMeter, useToast } from '../../components/ui'
-import { NetCanvas } from '../../components/fx'
+import { SecTitle } from '../../components/layout'
 
-function Shell({ children, title, sub }: { children: ReactNode; title: ReactNode; sub: string }) {
+function Shell({ children, zh, en }: { children: ReactNode; zh: string; en: string }) {
   return (
-    <div className="auth-wrap" style={{ marginTop: 'calc(-1 * var(--hd))', paddingTop: 'var(--hd)' }}>
-      <div className="auth-art">
-        <NetCanvas density={0.00012} />
-        <div className="position-relative" style={{ maxWidth: 460 }}>
-          <img src="/logo.svg" alt="" height={88} className="mb-4" style={{ filter: 'drop-shadow(0 10px 24px rgba(0,0,0,.35))' }} />
-          <h2>{title}</h2>
-          <p style={{ color: 'rgba(255,255,255,.72)' }}>{sub}</p>
-          <div className="d-grid gap-3 mt-4">
-            {[['circle-play', '線上課程隨時上，進度自動保存'], ['building-columns', '實體課程現場簽到，出席即時記錄'], ['award', '測驗與問卷完成，立即下載研習證明']].map(([ic, t]) => (
-              <div key={t} className="d-flex align-items-center gap-3"><span className="d-grid flex-none" style={{ width: 38, height: 38, borderRadius: 11, placeItems: 'center', background: 'rgba(69,191,189,.18)', color: '#45BFBD' }}><I n={ic} /></span><span style={{ color: 'rgba(255,255,255,.85)' }}>{t}</span></div>
-            ))}
-          </div>
-        </div>
+    <section className="sheet-wrap">
+      <div className="container-xl" style={{ maxWidth: 680 }}>
+        <motion.div className="sheet" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
+          <SecTitle zh={zh} en={en} />
+          <div className="mx-auto" style={{ maxWidth: 460 }}>{children}</div>
+        </motion.div>
       </div>
-      <div className="auth-form"><motion.div className="box" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>{children}</motion.div></div>
-    </div>
+    </section>
   )
 }
 const issues = (e: { issues: { path: PropertyKey[]; message: string }[] }) => { const m: Record<string, string> = {}; for (const i of e.issues) m[String(i.path[0])] ??= i.message; return m }
@@ -58,10 +50,8 @@ export function Login() {
     } finally { setBusy(false) }
   }
   return (
-    <Shell title={<>歡迎回來<br />繼續你的資安學習</>} sub="登入後可以報名課程、上課、查看學習歷程；管理者可以進入後台管理課程與報名。">
-      <div className="eyebrow mb-1">Sign in</div>
-      <h1 className="h2 mb-1">會員登入</h1>
-      <p className="text-secondary mb-4">示範網站已預先填好帳密，選擇身分後直接按「登入」。</p>
+    <Shell zh="會員登入" en="Member Login">
+      <p className="text-secondary text-center mb-4">示範網站已預先填好帳密，選擇身分後直接按「登入」。</p>
       <div className="role-pick mb-4" role="radiogroup" aria-label="選擇身分">
         {(accounts.length ? accounts : [{ role: 'student' as Role, label: '學員', name: '' }, { role: 'admin' as Role, label: '管理者', name: '' }]).map((a) => (
           <button key={a.role} type="button" role="radio" aria-checked={role === a.role} className={role === a.role ? 'on' : ''} onClick={() => setRole(a.role)}>
@@ -107,9 +97,8 @@ export function Register() {
     finally { setBusy(false) }
   }
   return (
-    <Shell title={<>建立帳號<br />開始累積研習時數</>} sub="註冊後完成信箱驗證即可報名課程。示範環境不會真的寄信，驗證連結會直接顯示在畫面上。">
-      <div className="eyebrow mb-1">Create account</div>
-      <h1 className="h2 mb-4">註冊帳號</h1>
+    <Shell zh="註冊帳號" en="Create Account">
+      <p className="text-secondary text-center mb-4">註冊後完成信箱驗證即可報名課程。示範環境不會真的寄信，驗證連結會直接顯示在畫面上。</p>
       <form onSubmit={submit} noValidate>
         <h2 className="h6 text-secondary mb-3"><I n="key" className="me-2 text-teal" />帳號資料</h2>
         <Field label="電子信箱" req error={errs.email} hint="將作為登入帳號">{inp('email', { type: 'email', autoComplete: 'email', placeholder: 'name@school.edu.tw' })}</Field>
@@ -136,7 +125,7 @@ export function Register() {
 function Done({ icon, tone = 'green', title, children }: { icon: string; tone?: 'green' | 'teal' | 'coral'; title: string; children: ReactNode }) {
   const st = tone === 'teal' ? { background: 'var(--teal-soft)', color: 'var(--teal)' } : tone === 'coral' ? { background: 'rgba(217,71,47,.12)', color: 'var(--coral)' } : undefined
   return (
-    <section className="section"><div className="container-xl" style={{ maxWidth: 560 }}>
+    <section className="sheet-wrap"><div className="container-xl" style={{ maxWidth: 620 }}>
       <motion.div className="panel ok-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
         <motion.div className="ic" style={st} initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 280, damping: 14, delay: 0.1 }}><I n={icon} /></motion.div>
         <h1 className="h3">{title}</h1>{children}
@@ -190,7 +179,7 @@ export function Forgot() {
     </Done>
   )
   return (
-    <section className="section"><div className="container-xl" style={{ maxWidth: 520 }}>
+    <section className="sheet-wrap"><div className="container-xl" style={{ maxWidth: 620 }}>
       <motion.div className="panel p-4 p-md-5" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
         <div className="ic-top d-grid mb-3" style={{ width: 56, height: 56, borderRadius: 16, placeItems: 'center', background: 'var(--teal-soft)', color: 'var(--teal)', fontSize: '1.4rem' }}><I n="key" /></div>
         <h1 className="h3">忘記密碼</h1>
@@ -222,7 +211,7 @@ export function Reset() {
   }
   if (ok) return <Done icon="shield-halved" title="密碼已更新"><p className="text-secondary">請用新密碼重新登入。</p><Link to="/login" className="btn btn-primary btn-lg"><I n="right-to-bracket" />前往登入</Link></Done>
   return (
-    <section className="section" key={loc.key}><div className="container-xl" style={{ maxWidth: 520 }}>
+    <section className="sheet-wrap" key={loc.key}><div className="container-xl" style={{ maxWidth: 620 }}>
       <motion.div className="panel p-4 p-md-5" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
         <h1 className="h3">設定新密碼</h1><p className="text-secondary">請設定至少 8 碼、包含英文與數字的新密碼。</p>
         <form onSubmit={submit} noValidate>

@@ -82,14 +82,15 @@ studentRouter.get('/me/enrollments', async (req, res) => {
   for (const r of cnt) { counts[r.status as string] = Number(r.n); counts[''] += Number(r.n) }
   const sw = status ? ' AND e.status = ?' : ''; const ps = status ? [...p, status] : p
   const [{ n }] = await q(pool, `SELECT COUNT(*) AS n ${base}${sw}`, ps)
-  const rows = await q(pool, `SELECT e.id, e.status, e.note, e.created_at, e.decided_at, e.completed_at, c.id AS course_id, c.title, c.code, c.mode, c.category, c.hours, c.start_date, c.end_date, c.deadline, c.status AS cstatus, c.teacher_ids,
-      (SELECT GROUP_CONCAT(t.name SEPARATOR '、') FROM teachers t WHERE JSON_CONTAINS(c.teacher_ids, CAST(t.id AS CHAR))) AS teachers
+  const rows = await q(pool, `SELECT e.id, e.status, e.note, e.created_at, e.decided_at, e.completed_at, c.id AS course_id, c.title, c.code, c.mode, c.category, c.hours, c.start_date, c.end_date, c.deadline, c.status AS cstatus, c.teacher_ids
     ${base}${sw} ORDER BY e.created_at DESC LIMIT ? OFFSET ?`, [...ps, per, (page - 1) * per])
   const t = today()
+  // 講師姓名在程式裡對照（TiDB 不支援在子查詢裡用 JSON_CONTAINS 下推）
+  const tn = new Map((await q(pool, 'SELECT id, name FROM teachers WHERE sandbox_id = ?', [req.sandbox!.id])).map((x) => [Number(x.id), x.name as string]))
   res.json({
     ...paged(rows.map((r) => ({
       id: r.id, status: r.status, note: r.note, createdAt: iso(r.created_at), decidedAt: iso(r.decided_at), completed: !!r.completed_at,
-      course: { id: r.course_id, title: r.title, code: r.code, mode: r.mode, category: r.category, hours: Number(r.hours), startDate: ymd(r.start_date), endDate: ymd(r.end_date), teachers: r.teachers ?? '' },
+      course: { id: r.course_id, title: r.title, code: r.code, mode: r.mode, category: r.category, hours: Number(r.hours), startDate: ymd(r.start_date), endDate: ymd(r.end_date), teachers: json<number[]>(r.teacher_ids, []).map((id) => tn.get(Number(id))).filter(Boolean).join('、') },
       // 開課前都可以取消；已取消或未錄取的課程，報名期間內可以再次報名
       canCancel: ['pending', 'accepted', 'waitlist'].includes(r.status as string) && ymd(r.start_date) > t,
       canReapply: ['cancelled', 'rejected'].includes(r.status as string) && r.cstatus === 'published' && ymd(r.deadline) >= t,
@@ -133,7 +134,9 @@ studentRouter.get('/me/learning', async (req, res) => {
 studentRouter.get('/me/learning/:id', async (req, res) => {
   const e = await myEnrollment(req, Number(req.params.id))
   if (e.status !== 'accepted') throw new HttpError(403, '錄取後才能進入上課', 'NOT_ACCEPTED')
-  const teachers = await q(pool, "SELECT name, title FROM teachers WHERE JSON_CONTAINS(?, CAST(id AS CHAR)) AND sandbox_id = ?", [e.teacher_ids, req.sandbox!.id])
+  const ids = json<number[]>(e.teacher_ids, []).map(Number)
+  const all = await q(pool, 'SELECT id, name, title FROM teachers WHERE sandbox_id = ?', [req.sandbox!.id])
+  const teachers = ids.map((id) => all.find((t) => Number(t.id) === id)).filter(Boolean).map((t) => ({ name: t!.name, title: t!.title }))
   res.json({ item: learnCard(e), chapters: json(e.chapters, []), lessonsDone: json<number[]>(e.lessons_done, []), teachers, survey: e.survey ? json(e.survey, null) : null })
 })
 
