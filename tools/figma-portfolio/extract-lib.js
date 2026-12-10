@@ -279,7 +279,12 @@ window.__X = (function () {
         }
       }
     }
-    if (kids.length) n.c = kids.filter(k => !k.abs).concat(kids.filter(k => k.abs))
+    // 疊放順序：排在所有一般元素前面的絕對定位元素（背景圖、遮罩）放最底層，其餘絕對定位元素放最上層
+    if (kids.length) {
+      let seenFlow = false
+      for (const k of kids) { if (!k.abs) seenFlow = true; else if (!seenFlow) k.under = 1 }
+      n.c = kids.filter(k => k.abs && k.under).concat(kids.filter(k => !k.abs), kids.filter(k => k.abs && !k.under))
+    }
     return n
   }
   return {

@@ -5,6 +5,6 @@
 1. 啟動網站（`npm run dev`，網址預設 http://127.0.0.1:5174）
 2. 擷取：`node tools/figma-portfolio/grab.js`（可加 `ROLES=guest DEVS=d` 或頁面 id 只擷取部分），輸出到 `out/`
 3. 產生外掛程式：`node build.js build guest|student|admin`，依序在 Figma 執行；最後 `node build.js links` 接原型連線與流程起點
-4. Figma：外掛 › 開發 › 從 manifest 匯入 `manifest.json`，在新的作品集檔執行（不要在原稿執行）
+4. Figma：外掛 › 開發 › 從 manifest 匯入 `manifest.json`，在檔名含「資安技能學院」的作品集檔執行（原稿不會被改到）；畫面分成「桌機／平板／手機」三頁，`arch/` 是架構圖（資訊架構、跨角色流程、各身分）
 
 `out/`、`code*.js` 是產出檔，不進版控。

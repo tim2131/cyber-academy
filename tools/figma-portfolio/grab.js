@@ -98,14 +98,34 @@ async function prep(p) {
       svg.style.cssText = `display:inline-block;vertical-align:-0.125em;fill:${cs.color};flex:none;margin:${cs.margin};width:${w.toFixed(2)}px;height:${h.toFixed(2)}px;overflow:visible`
       el.replaceWith(svg)
     })
-    // 圖片 → PNG data URI（2 倍解析度）
+    // 子頁上方的灰階背景帶是 ::before 的背景圖，擷取不到：換成一張真的圖片
+    for (const w of document.querySelectorAll('.sheet-wrap')) {
+      const cs = getComputedStyle(w, '::before')
+      if (!cs || cs.content === 'none' || cs.display === 'none') continue
+      const img = document.createElement('img'); img.src = '/img/band.jpg'; img.alt = ''; img.dataset.fname = '背景帶'
+      img.style.cssText = `position:absolute;top:0;left:0;width:100%;height:${cs.height};object-fit:cover;z-index:0;display:block`
+      w.insertBefore(img, w.firstChild)
+    }
+    const st = document.createElement('style'); st.textContent = '.sheet-wrap::before{display:none!important}'; document.head.appendChild(st)
+    // <picture> 的 <source> 會蓋過 img.src：先拿掉，才能換成 data URI
+    document.querySelectorAll('#root picture source').forEach((x) => x.remove())
+    // 圖片 → JPEG／PNG data URI（2 倍解析度），依 object-fit: cover 裁切
     for (const img of document.querySelectorAll('#root img')) {
       try {
-        if (!img.complete) await new Promise((r) => { img.onload = r; img.onerror = r; setTimeout(r, 3000) })
+        if (!img.complete || !img.naturalWidth) await new Promise((r) => { img.onload = r; img.onerror = r; setTimeout(r, 4000) })
         const r = img.getBoundingClientRect(); if (!r.width) continue
-        const c = document.createElement('canvas'); c.width = Math.round(r.width * 2); c.height = Math.round(r.height * 2)
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
-        img.src = c.toDataURL('image/png'); img.style.objectFit = 'fill'
+        const scale = Math.min(2, 2400 / r.width)
+        const c = document.createElement('canvas'); c.width = Math.round(r.width * scale); c.height = Math.round(r.height * scale)
+        const g = c.getContext('2d')
+        const nw = img.naturalWidth, nh = img.naturalHeight
+        if (getComputedStyle(img).objectFit === 'cover' && nw && nh) {
+          const k = Math.max(c.width / nw, c.height / nh), sw = c.width / k, sh = c.height / k
+          const pos = (getComputedStyle(img).objectPosition || '50% 50%').split(' ').map((v) => parseFloat(v) / 100)
+          g.drawImage(img, (nw - sw) * (isNaN(pos[0]) ? 0.5 : pos[0]), (nh - sh) * (isNaN(pos[1]) ? 0.5 : pos[1]), sw, sh, 0, 0, c.width, c.height)
+        } else g.drawImage(img, 0, 0, c.width, c.height)
+        const big = c.width * c.height > 400000
+        img.removeAttribute('srcset'); img.src = c.toDataURL(big ? 'image/jpeg' : 'image/png', 0.86); img.style.objectFit = 'fill'
+        await new Promise((res) => (img.complete ? res() : (img.onload = res)))
       } catch (e) {}
     }
     for (const cv of document.querySelectorAll('#root canvas')) {
