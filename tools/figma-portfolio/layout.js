@@ -94,12 +94,16 @@ function layout(n) {
   n.c.forEach(layout)
   if (n.k) return n
   // 絕對定位的子層（圖示、角標）不參與排列，最後再疊上去
-  const absK = n.c.filter(k => k.abs)
+  // 背景類的絕對定位子層（排在所有一般元素前面，例如背景圖、壓暗漸層）放最底層
+  // 只有大面積的才算背景（佔父層一半以上）；小圖示即使寫在前面也要疊在上面（例如輸入框裡的放大鏡）
+  const big = k => (k.w || 0) >= 0.9 * (n.w || 0) || (k.w || 0) * (k.h || 0) >= 0.5 * (n.w || 0) * (n.h || 0)
+  const underK = n.c.filter(k => k.abs && k.under && big(k))
+  const absK = n.c.filter(k => k.abs && !(k.under && big(k)))
   const flow = n.c.filter(k => !k.abs)
   if (!flow.length) return n
   n.c = flow
   inferLayout(n)
-  n.c = n.c.concat(absK)
+  n.c = underK.concat(n.c, absK)
   return n
 }
 function inferLayout(n) {

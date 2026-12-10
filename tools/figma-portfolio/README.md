@@ -7,4 +7,6 @@
 3. 產生外掛程式：`node build.js build guest|student|admin`，依序在 Figma 執行；最後 `node build.js links` 接原型連線與流程起點
 4. Figma：外掛 › 開發 › 從 manifest 匯入 `manifest.json`，在檔名含「資安技能學院」的作品集檔執行（原稿不會被改到）；畫面分成「桌機／平板／手機」三頁，`arch/` 是架構圖（資訊架構、跨角色流程、各身分）
 
+產生外掛前先跑 `node audit.js`（不透明圖層擋住文字／圖示、文字互相重疊）與 `node textfit.js`（文字溢出外框），兩個都要是 0。
+
 `out/`、`code*.js` 是產出檔，不進版控。

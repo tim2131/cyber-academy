@@ -161,6 +161,16 @@ async function runBuild() {
   for (const st of BATCH.states) { const f = all.find(k => k.getPluginData('sid') === st.id); if (f) bad = bad.concat(auditFrame(f)) }
   say(bad.length ? '⚠ 文字超框 ' + bad.length + ' 處（多半是卡片內的短標籤，畫面看起來正常）' : '✓ 檢查：沒有文字超框或被裁切')
 }
+async function runExport() {
+  const all = await allFrames()
+  const fr = all.filter(f => !BATCH.exportIds || BATCH.exportIds.indexOf(f.getPluginData('sid')) >= 0)
+  for (const f of fr) {
+    const bytes = await f.exportAsync({ format: 'PNG', constraint: { type: 'WIDTH', value: Math.min(720, Math.round(f.width)) } })
+    figma.ui.postMessage({ type: 'collect', name: f.getPluginData('sid'), bytes })
+  }
+  figma.ui.postMessage({ type: 'flush', name: 'cta-figma-export.json' })
+  say('✓ 匯出 ' + fr.length + ' 張到「下載」資料夾（比對用）')
+}
 async function loadImages() {
   for (const [k, b64] of Object.entries(BATCH.images || {})) {
     try { IMAGES[k] = figma.createImage(figma.base64Decode(b64)).hash } catch (e) { WARN.add('圖片 ' + k + '：' + e.message) }
@@ -172,6 +182,7 @@ async function main() {
   await loadImages()
   await migrate()
   if (BATCH.states) await runBuild()
+  if (BATCH.export) { await runExport(); say('完成。'); return }
   if (BATCH.links) {
     await wireLinks()
     for (const d of DEVS) { const pg = figma.root.children.find(x => x.name === PAGES[d]); if (pg) { const c = pg.children.find(n => n.getPluginData('cover') === '1'); if (c) c.remove(); makeCover(pg, d); relayout(pg) } }

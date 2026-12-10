@@ -83,6 +83,8 @@ async function prep(p) {
   const miss = need.filter((k) => !map[k])
   if (miss.length) console.log('  缺圖示', miss.join(','))
   await p.evaluate(async (map) => {
+    // 圖示：保留原本的 <i>（CSS 的定位規則還套得到），把字型圖示換成裡面的 SVG
+    const fst = document.createElement('style'); fst.textContent = 'i[data-fa]::before,i[data-fa]::after{content:none!important;display:none!important}'; document.head.appendChild(fst)
     document.querySelectorAll('i[data-fa]').forEach((el) => {
       const src = map[el.dataset.fa]; if (!src) return
       const cs = getComputedStyle(el)
@@ -95,9 +97,14 @@ async function prep(p) {
       svg.removeAttribute('class')
       svg.setAttribute('width', w.toFixed(2)); svg.setAttribute('height', h.toFixed(2))
       svg.setAttribute('aria-hidden', 'true')
-      svg.style.cssText = `display:inline-block;vertical-align:-0.125em;fill:${cs.color};flex:none;margin:${cs.margin};width:${w.toFixed(2)}px;height:${h.toFixed(2)}px;overflow:visible`
-      el.replaceWith(svg)
+      svg.style.cssText = `display:block;fill:${cs.color};width:${w.toFixed(2)}px;height:${h.toFixed(2)}px;overflow:visible`
+      el.style.display = cs.display === 'none' ? 'none' : (cs.position === 'absolute' || cs.position === 'fixed' ? 'block' : 'inline-block')
+      el.style.width = w.toFixed(2) + 'px'; el.style.height = h.toFixed(2) + 'px'; el.style.lineHeight = '0'
+      if (cs.position === 'static') el.style.verticalAlign = '-0.125em'
+      el.textContent = ''; el.appendChild(svg)
     })
+    // React 會把同一段文字拆成好幾個相鄰的文字節點：合併，換行位置才會正確
+    document.getElementById('root').normalize()
     // 子頁上方的灰階背景帶是 ::before 的背景圖，擷取不到：換成一張真的圖片
     for (const w of document.querySelectorAll('.sheet-wrap')) {
       const cs = getComputedStyle(w, '::before')
@@ -106,7 +113,25 @@ async function prep(p) {
       img.style.cssText = `position:absolute;top:0;left:0;width:100%;height:${cs.height};object-fit:cover;z-index:0;display:block`
       w.insertBefore(img, w.firstChild)
     }
-    const st = document.createElement('style'); st.textContent = '.sheet-wrap::before{display:none!important}'; document.head.appendChild(st)
+    // 主視覺左側的壓暗漸層也是 ::after：換成真的圖層
+    for (const sl of document.querySelectorAll('.hero-carousel .slide')) {
+      const cs = getComputedStyle(sl, '::after')
+      if (!cs || cs.content === 'none') continue
+      const d = document.createElement('div'); d.dataset.fname = '壓暗漸層'
+      d.style.cssText = `position:absolute;top:0;left:0;right:0;bottom:0;background-image:${cs.backgroundImage};z-index:1;pointer-events:none`
+      const bg = sl.querySelector('.bg'); if (bg) bg.after(d); else sl.insertBefore(d, sl.firstChild)
+    }
+    const st = document.createElement('style'); st.textContent = '.sheet-wrap::before,.hero-carousel .slide::after{display:none!important}'; document.head.appendChild(st)
+    // 多行截斷（line-clamp）在 Figma 沒有對應：把文字裁到放得下並加上「…」
+    for (const el of document.querySelectorAll('#root *')) {
+      const cs = getComputedStyle(el)
+      const lc = cs.webkitLineClamp || cs.lineClamp
+      if (!lc || lc === 'none' || el.children.length) continue
+      if (el.scrollHeight <= el.clientHeight + 1) continue
+      const full = el.textContent; let lo = 0, hi = full.length
+      while (lo < hi) { const m = (lo + hi + 1) >> 1; el.textContent = full.slice(0, m) + '…'; if (el.scrollHeight <= el.clientHeight + 1) lo = m; else hi = m - 1 }
+      el.textContent = full.slice(0, lo).trimEnd() + '…'
+    }
     // <picture> 的 <source> 會蓋過 img.src：先拿掉，才能換成 data URI
     document.querySelectorAll('#root picture source').forEach((x) => x.remove())
     // 圖片 → JPEG／PNG data URI（2 倍解析度），依 object-fit: cover 裁切

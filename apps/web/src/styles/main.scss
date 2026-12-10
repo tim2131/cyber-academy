@@ -975,3 +975,5 @@ body { background: #fff; color: #212529; }
 .site-hd .main-nav .nav-link.btn { border: 0; border-radius: 0; box-shadow: none; font-size: .93rem; font-weight: 400; letter-spacing: 0; }
 .site-hd .main-nav .nav-link.btn:active { transform: none; }
 .site-hd .main-nav .nav-link.btn:focus-visible { outline-offset: -3px; }
+/* 研習證明：手機上內容放不進 A4 橫式比例，改成高度依內容，不會裁掉證書編號與印信 */
+@include media-breakpoint-down(md) { .cert { aspect-ratio: auto; padding: 2.4rem 1.6rem 2rem; } .cert .my-auto { margin: 1.25rem 0 !important; } }
