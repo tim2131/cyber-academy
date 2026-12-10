@@ -960,3 +960,18 @@ body { background: #fff; color: #212529; }
 .contact-tiles .tile b { font-size: 1.15rem; color: #222; }
 .contact-tiles .tile span { font-size: .88rem; color: #555; overflow-wrap: anywhere; }
 @include media-breakpoint-down(md) { .contact-tiles { grid-template-columns: minmax(0, 1fr); gap: .75rem; } .contact-tiles .tile { flex-direction: row; flex-wrap: wrap; justify-content: center; text-align: left; padding: .9rem 1rem; } .contact-tiles .tile > i { font-size: 1.4rem; margin: 0; } }
+/* 分段頁籤：文字置中；未選取的灰底稍深，白字比較清楚 */
+.seg-tabs button { -webkit-box-pack: center; justify-content: center; text-align: center; background: #ADADAD; }
+.seg-tabs button:not(.on):hover { background: #9E9E9E; }
+/* 手機：頁籤換行排成格狀，不會被裁切或需要橫向捲動 */
+@include media-breakpoint-down(md) {
+  .seg-tabs { flex-wrap: wrap; overflow: visible; gap: 1px; background: #fff; border-radius: 4px; }
+  .seg-tabs button { -webkit-box-flex: 1; flex: 1 1 30%; min-width: 0; padding: .55rem .5rem; font-size: .88rem; }
+  .seg-tabs button + button { border-left: 0; }
+}
+/* 主選單 hover：同一種米色加深（不用青色半透明，疊在米色上會變薄荷綠）；「關於學院」按鈕與其他連結一致 */
+.site-hd .main-nav .nav-link:hover, .site-hd .main-nav .nav-link[aria-expanded="true"] { background: #DCDDC5; color: $ink !important; }
+.site-hd .main-nav .nav-link.active, .site-hd .main-nav .nav-link.active:hover { background: $cyan; color: #fff !important; }
+.site-hd .main-nav .nav-link.btn { border: 0; border-radius: 0; box-shadow: none; font-size: .93rem; font-weight: 400; letter-spacing: 0; }
+.site-hd .main-nav .nav-link.btn:active { transform: none; }
+.site-hd .main-nav .nav-link.btn:focus-visible { outline-offset: -3px; }

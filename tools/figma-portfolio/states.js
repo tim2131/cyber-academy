@@ -26,7 +26,7 @@ module.exports = [
   s('sCourseD+enroll', '課程介紹・報名表單', null, { from: '/courses', click: 'a.btn-view[href*="?enroll=1"]', wait: '.mdl, .modal-dialog, [role="dialog"]', close: 'sCourseD' }),
   s('sHome', '學員專區首頁', '/my'),
   s('sEnroll', '報名課程瀏覽及取消', '/my/enrollments'),
-  s('sEnroll+cancel', '報名課程・確認取消', '/my/enrollments', { open: 'td.act .btn-outline-danger', close: 'sEnroll' }),
+  s('sEnroll+cancel', '報名課程・確認取消', '/my/enrollments', { open: 'td.act button.btn-primary', close: 'sEnroll' }),
   s('sOnline', '線上課程上課', '/my/online'),
   s('sOnlineD', '線上課程・課程內容', null, { from: '/my/online', click: 'a[href^="/my/online/"]' }),
   s('sOnsite', '實體課程上課', '/my/onsite'),
