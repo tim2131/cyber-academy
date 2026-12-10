@@ -44,10 +44,10 @@ $headings-color: $ink;
 $font-size-base: 1rem;
 $line-height-base: 1.7;
 
-$border-radius: .625rem;
-$border-radius-sm: .5rem;
-$border-radius-lg: .875rem;
-$border-radius-xl: 1.25rem;
+$border-radius: .375rem;
+$border-radius-sm: .25rem;
+$border-radius-lg: .5rem;
+$border-radius-xl: .75rem;
 $border-radius-pill: 50rem;
 $box-shadow-sm: 0 1px 2px rgba(11, 34, 51, .06), 0 1px 3px rgba(11, 34, 51, .05);
 $box-shadow: 0 6px 24px -8px rgba(11, 34, 51, .14), 0 2px 6px rgba(11, 34, 51, .05);
@@ -55,21 +55,23 @@ $box-shadow-lg: 0 24px 60px -18px rgba(11, 34, 51, .28);
 
 $btn-padding-y: .625rem;
 $btn-padding-x: 1.25rem;
-$btn-font-weight: 600;
-$btn-border-radius: 50rem;
+$btn-font-weight: 500;
+$btn-border-radius: .25rem;
+$btn-border-radius-sm: .2rem;
+$btn-border-radius-lg: .3rem;
 $btn-padding-y-sm: .4rem;
 $btn-padding-x-sm: .85rem;
 $btn-padding-y-lg: .85rem;
 $btn-padding-x-lg: 1.75rem;
 $input-padding-y: .65rem;
 $input-padding-x: .9rem;
-$input-border-color: #CFDAE0;
+$input-border-color: #C9CDD2;
 $input-focus-border-color: $teal-bright;
 $input-focus-box-shadow: 0 0 0 .25rem rgba(62, 182, 210, .25);
 $form-label-font-weight: 600;
 $form-label-margin-bottom: .4rem;
 $card-border-color: #E3EBEF;
-$card-border-radius: 1rem;
+$card-border-radius: .5rem;
 $card-spacer-y: 1.25rem;
 $card-spacer-x: 1.25rem;
 $badge-font-weight: 600;
@@ -80,8 +82,8 @@ $table-cell-padding-y: .85rem;
 $table-cell-padding-x: 1rem;
 $table-th-font-weight: 600;
 $nav-pills-border-radius: 50rem;
-$modal-content-border-radius: 1.25rem;
-$dropdown-border-radius: .875rem;
+$modal-content-border-radius: .5rem;
+$dropdown-border-radius: .375rem;
 $dropdown-box-shadow: $box-shadow-lg;
 $dropdown-border-color: #E3EBEF;
 $enable-shadows: false;
@@ -325,9 +327,10 @@ a { transition: color .15s; }
   #{$s} .dtable.stack, #{$s} .dtable.stack tbody, #{$s} .dtable.stack tr, #{$s} .dtable.stack td { display: block; width: 100%; }
   #{$s} .dtable.stack tbody { display: flex; flex-direction: column; gap: .75rem; padding: .75rem; background: var(--paper); }
   #{$s} .dtable.stack tr { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: .85rem 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: .55rem .9rem; position: relative; }
-  #{$s} .dtable.stack td { padding: 0; border: 0 !important; background: none !important; font-size: .88rem; }
+  #{$s} .dtable.stack td { padding: 0; border: 0 !important; background: none !important; font-size: .88rem; text-align: left; }
+  #{$s} .dtable.stack { border: 0; }
   #{$s} .dtable.stack td[data-label]::before { content: attr(data-label); display: block; font-size: .72rem; color: var(--muted); margin-bottom: .1rem; }
-  #{$s} .dtable.stack td.main { grid-column: 1 / -1; padding-right: 5.5rem; }
+  #{$s} .dtable.stack td.main { grid-column: 1 / -1; padding-right: 5.5rem; -webkit-box-ordinal-group: 0; order: -1; }
   #{$s} .dtable.stack td.full { grid-column: 1 / -1; }
   #{$s} .dtable.stack td.st { position: absolute; top: .85rem; right: 1rem; width: auto; }
   #{$s} .dtable.stack td.act { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem; width: 100%; padding-top: .7rem; border-top: 1px dashed var(--line) !important; }
@@ -804,3 +807,156 @@ body { background: #fff; color: #212529; }
 @include media-breakpoint-up(xl) { .dtable td.main { min-width: 13rem; } }
 .dtable td.act .btn + .btn, .dtable td.act .btn + a.btn, .dtable td.act a.btn + .btn { margin-left: .4rem; }
 @include media-breakpoint-up(xl) { .dtable .motive { max-width: 14rem; } .dtable td.course { min-width: 10rem; } }
+
+/* =====================================================================
+   精修 v2：回到原稿的「硬朗、平整」語言
+   - 方角按鈕、不發光；表格格線＋置中；表單底線；子頁上方灰階背景帶；字重降低
+   ===================================================================== */
+/* 按鈕：方角、無陰影；頁首、查看更多、分類膠囊維持原稿的圓角膠囊 */
+.btn-primary, .btn-primary:hover, .btn-glow { box-shadow: none; }
+.btn-primary:hover { transform: none; }
+.btn { letter-spacing: .02em; }
+.site-hd .hd-actions .btn, .btn-more, .cat-pills button, .tab-pills button { border-radius: 50rem; }
+.btn-more { box-shadow: none; font-weight: 500; }
+.btn-more:hover { transform: none; }
+.btn-view { border-radius: 3px; font-weight: 500; }
+.btn-cyan, .btn-slate { font-weight: 500; }
+
+/* 主視覺：滿版圖，左側壓暗讓文字清楚 */
+.hero-carousel { height: clamp(300px, 32vw, 480px); background: #14112B; }
+.hero-carousel .slide .bg, .hero-carousel .slide .bg img { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; }
+.hero-carousel .slide .bg img { -o-object-fit: cover; object-fit: cover; -o-object-position: 70% 50%; object-position: 70% 50%; display: block; }
+.hero-carousel .slide::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(90deg, rgba(10, 8, 24, .78) 0%, rgba(10, 8, 24, .45) 38%, rgba(10, 8, 24, 0) 65%); z-index: 1; pointer-events: none; }
+.hero-carousel .copy-wrap { position: relative; z-index: 2; height: 100%; display: flex; align-items: center; }
+.hero-carousel .copy { height: auto; max-width: 520px; display: block; }
+.hero-carousel h2 { font-size: clamp(1.6rem, 1rem + 2vw, 2.6rem); font-weight: 700; letter-spacing: .04em; }
+.hero-carousel p { font-size: clamp(.9rem, .85rem + .2vw, 1rem); color: rgba(255, 255, 255, .82); }
+.hero-carousel .dots { bottom: .9rem; gap: .55rem; }
+.hero-carousel .dots button, .hero-carousel .dots button.on { width: 9px; height: 9px; border-radius: 50%; }
+.hero-carousel .dots button.on { background: $cyan; }
+@include media-breakpoint-down(md) {
+  .hero-carousel { height: auto; min-height: 340px; }
+  .hero-carousel .slide { position: relative; min-height: 340px; }
+  .hero-carousel .slide + .slide { position: absolute; top: 0; left: 0; right: 0; }
+  .hero-carousel .slide::after { background: linear-gradient(180deg, rgba(10, 8, 24, .35) 0%, rgba(10, 8, 24, .8) 100%); }
+  .hero-carousel .copy-wrap { min-height: 340px; align-items: flex-end; padding-top: 2rem; padding-bottom: 2.6rem; }
+  .hero-carousel .copy { max-width: none; }
+}
+
+/* 首頁兩個表格：格線、置中、一般字重（原稿樣式） */
+.otable { border: 1px solid #E2E2E2; }
+.otable th + th { border-left: 1px solid rgba(255, 255, 255, .35); }
+.otable td + td { border-left: 1px solid #ECECEC; }
+.otable th { font-weight: 500; }
+.otable td { font-weight: 400; }
+.otable td.t { text-align: center; font-weight: 500; }
+@include media-breakpoint-down(md) {
+  .otable td + td { border-left: 0; }
+  .otable td.t { text-align: left; }
+}
+.news-split .r .otable { border: 0; }
+
+/* 子頁：上方灰階背景帶（對應原稿的黑白照片），白色卡片壓在上面 */
+.sheet-wrap { position: relative; padding-top: clamp(1.5rem, 4vw, 3rem); }
+.sheet-wrap::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: clamp(220px, 26vw, 360px); background: #2B2B2B url(/img/band.jpg) center / cover no-repeat; }
+@supports (background-image: -webkit-image-set(url(x.webp) 1x)) or (background-image: image-set(url(x.webp) 1x)) {
+  .sheet-wrap::before { background-image: -webkit-image-set(url(/img/band.webp) 1x); background-image: image-set(url(/img/band.webp) type('image/webp'), url(/img/band.jpg) type('image/jpeg')); }
+}
+.sheet-wrap > .container-xl { position: relative; }
+.sheet { border-radius: 8px; box-shadow: 0 12px 36px -18px rgba(0, 0, 0, .45); }
+.sheet-hd .desc { display: none; }
+.sheet-hd { margin-bottom: 1.75rem; }
+
+/* 分段頁籤：原稿是純文字，不放圖示；前台不顯示筆數 */
+.seg-tabs button > svg, .seg-tabs button > i { display: none; }
+.seg-tabs button { font-weight: 500; }
+.sheet .seg-tabs em { display: none; }
+
+/* 資料表（學員專區、後台）：格線、表頭置中 */
+.dtable { border: 1px solid #E2E2E2; }
+.dtable th { text-align: center; font-weight: 500; }
+.dtable th + th { border-left: 1px solid rgba(255, 255, 255, .35); }
+.dtable td + td { border-left: 1px solid #ECECEC; }
+.dtable td { text-align: center; }
+.dtable td.main, .dtable td.course, .dtable td.full { text-align: left; }
+.dtable td.chk { text-align: center; }
+.dtable td.act.r { text-align: center; }
+.dtable .t1 { font-weight: 600; }
+/* 學員專區：狀態用文字（原稿沒有色塊標籤） */
+.dash .dtable .badge { background: transparent !important; padding: 0; font-size: .9rem; font-weight: 500; border-radius: 0; }
+
+/* 表單（前台、學員專區）：原稿是底線輸入框；多行文字、搜尋框維持外框 */
+.sheet .form-control, .sheet .form-select, .dash .form-control, .dash .form-select {
+  border-width: 0 0 1px; border-color: #BDBDBD; border-radius: 0; background-color: transparent; padding-left: .15rem; box-shadow: none;
+}
+.sheet .form-control:focus, .sheet .form-select:focus, .dash .form-control:focus, .dash .form-select:focus { border-color: var(--coral); box-shadow: 0 1px 0 0 var(--coral); background-color: transparent; }
+.sheet .form-control.is-invalid, .dash .form-control.is-invalid { border-color: var(--bs-form-invalid-border-color); box-shadow: 0 1px 0 0 var(--bs-form-invalid-border-color); }
+.sheet textarea.form-control, .dash textarea.form-control, .sheet .search-box .form-control, .dash .search-box .form-control, .mdl .form-control, .mdl .form-select {
+  border-width: 1px; border-radius: 4px; padding-left: .9rem; background-color: #fff;
+}
+.sheet .search-box .form-control, .dash .search-box .form-control { padding-left: 2.6rem; }
+.sheet .form-label, .dash .form-label { font-size: .9rem; font-weight: 600; color: #333; margin-bottom: .15rem; }
+
+/* 學員專區側欄：灰底、左側圖示格、每項分隔線（原稿樣式） */
+.dash { grid-template-columns: 220px minmax(0, 1fr); }
+.dash-side { background: #EFEFEF; border-right: 1px solid #E0E0E0; }
+.dash-side .who { display: none; }
+.dash-side .side-link { display: flex; align-items: stretch; gap: 0; padding: 0; min-height: 46px; font-size: .9rem; border-bottom: 1px solid #DCDCDC; color: #3A4250; }
+.dash-side .side-link > i, .dash-side .side-link > svg { flex: none; width: 46px; display: flex; align-items: center; justify-content: center; border-right: 1px solid #DCDCDC; color: #5B6470; }
+.dash-side .side-link > i::before { line-height: 1; }
+.dash-side .side-link { -webkit-box-align: center; }
+.dash-side .side-link .lb { display: flex; align-items: center; padding: .55rem .9rem; min-width: 0; }
+.dash-side .side-link:hover { background: #E4E4E4; text-decoration: none; }
+.dash-side .side-link.active { background: var(--coral); color: #fff; border-bottom-color: var(--coral); }
+.dash-side .side-link.active > i { color: #fff; border-right-color: rgba(255, 255, 255, .35); }
+@include media-breakpoint-down(lg) {
+  .dash { grid-template-columns: minmax(0, 1fr); }
+  .dash-side { border-right: 0; border-bottom: 1px solid #DCDCDC; -webkit-overflow-scrolling: touch; }
+  .dash-side .side-link { flex: none; border-bottom: 0; border-right: 1px solid #DCDCDC; white-space: nowrap; min-height: 44px; }
+  .dash-side .side-link > i { width: 40px; }
+}
+
+/* 學員專區標題：上方白色標題列（底線橫跨內容區），下面是返回與麵包屑 */
+.dash > .min-w-0 { padding-top: 0; }
+.dash .page-title { margin-top: 1.5rem; }
+.my-title { display: block; text-align: center; margin: 0 calc(-1 * clamp(1rem, 3vw, 2.5rem)) 1.1rem; padding: 1.1rem 1rem .9rem; border-bottom: 1px solid #DCDCDC; }
+.my-title .sec-title { margin: 0; }
+.page-sub { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .75rem 1rem; margin-bottom: 1.25rem; }
+.page-sub .back { display: inline-flex; align-items: center; gap: .4rem; color: #777; font-size: .88rem; padding: 0; border: 0; background: none; }
+.page-sub .back:hover { color: var(--coral); }
+.page-sub .crumbs-l { font-size: .82rem; color: #888; margin-top: .3rem; }
+.page-sub .crumbs-l a { color: #888; }
+.page-sub .crumbs-l a:hover { color: var(--coral); }
+.page-sub .crumbs-l .cur { color: var(--coral); }
+.page-sub .tools { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+/* 頁尾：示範說明併入版權列 */
+.site-ft .ft-copy .note { display: inline-block; margin-left: .5rem; color: rgba(255, 255, 255, .55); }
+@include media-breakpoint-down(md) { .site-ft .ft-copy .note { display: block; margin: .25rem 0 0; } }
+
+/* 字重：內文、選單不要全部粗體 */
+.site-hd .main-nav .nav-link { font-weight: 400; }
+.course-card .lines b { font-weight: 600; }
+.tag-cyan { font-weight: 500; }
+.text-coral { color: var(--coral) !important; }
+/* 首頁最新消息：大螢幕時標題在左、分類膠囊在右（原稿排法） */
+@include media-breakpoint-up(xl) {
+  .news-split .l { flex-direction: row; align-items: center; justify-content: center; gap: clamp(2rem, 4vw, 4rem); }
+  .news-split .l .sec-title { margin: 0; }
+  .news-split .l .cat-pills { width: 200px; }
+}
+/* 學員專區報名表：短欄位不換行；1280 以下改卡片（側欄佔寬） */
+.dtable td[data-label="課程時數"], .dtable td[data-label="授課方式"] { white-space: nowrap; }
+@include media-breakpoint-up(xxl) { .dtable td[data-label="開課日期"], .dtable td[data-label="授課教師"] { white-space: nowrap; } }
+@media (max-width: 1279.98px) { @include dtable-stack('.dash'); }
+.btn-view { white-space: nowrap; }
+.course-card .acts { flex-wrap: wrap; }
+/* 主視覺左右箭頭：只有寬螢幕顯示（窄螢幕會壓到文字），其他用圓點切換 */
+@media (max-width: 1399.98px) { .hero-carousel .arrow { display: none; } }
+/* 聯絡我們：三個青藍外框資訊卡（原稿樣式） */
+.contact-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; max-width: 900px; margin: 0 auto 1rem; }
+.contact-tiles .tile { border: 2px solid $cyan; border-radius: 10px; background: #fff; padding: 1.4rem 1rem 1.2rem; text-align: center; display: flex; flex-direction: column; align-items: center; gap: .35rem; min-width: 0; }
+.contact-tiles .tile > i, .contact-tiles .tile > svg { font-size: 2.6rem; color: $cyan; margin-bottom: .25rem; }
+.contact-tiles .tile b { font-size: 1.15rem; color: #222; }
+.contact-tiles .tile span { font-size: .88rem; color: #555; overflow-wrap: anywhere; }
+@include media-breakpoint-down(md) { .contact-tiles { grid-template-columns: minmax(0, 1fr); gap: .75rem; } .contact-tiles .tile { flex-direction: row; flex-wrap: wrap; justify-content: center; text-align: left; padding: .9rem 1rem; } .contact-tiles .tile > i { font-size: 1.4rem; margin: 0; } }

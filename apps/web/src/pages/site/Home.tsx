@@ -10,17 +10,16 @@ import { ymd } from '../../lib/format'
 import { I, Skel, ErrorBox } from '../../components/ui'
 import { SecTitle } from '../../components/layout'
 import { type CourseCardT } from '../../components/course'
-import { NetCanvas, Terminal } from '../../components/fx'
 
 interface NewsRow { id: number; category: string; title: string; summary: string; pinned: boolean; publishedAt: string }
 interface HomeRes { courses: CourseCardT[]; news: NewsRow[]; categories: Record<Category, number> }
 interface Paged<T> { data: T[] }
 
-// 主視覺三張：每張是不同的動態背景，不使用外部圖片
+// 主視覺三張：原創的光點＋程式碼背景圖（tools/gen-hero.py 產生），文字壓在左側暗部
 const SLIDES = [
-  { bg: 'radial-gradient(900px 500px at 75% 30%, rgba(155, 70, 220, .55), transparent 60%), radial-gradient(700px 400px at 20% 80%, rgba(62, 182, 210, .45), transparent 60%), linear-gradient(135deg, #12082A, #1D0F45 50%, #0B2A44)', title: <>把資安能力<br />留在校園裡</>, text: '為學校資訊人員規劃的資安課程：管理制度、攻防實作到國際證照，線上與實體一站完成。', cta: ['/courses', '瀏覽課程'] as const, side: 'terminal' },
-  { bg: 'radial-gradient(800px 500px at 70% 40%, rgba(221, 75, 57, .5), transparent 60%), linear-gradient(135deg, #2F3845, #1E2530 60%, #3A2230)', title: <>115 年度課程<br />開放報名中</>, text: '職能、專業、證照、通識四大類課程，依職務選擇起點；額滿課程可登記備取。', cta: ['/courses?state=open', '查看開放課程'] as const, side: 'shield' },
-  { bg: 'radial-gradient(800px 500px at 72% 35%, rgba(83, 182, 62, .45), transparent 60%), radial-gradient(600px 400px at 15% 85%, rgba(62, 182, 210, .35), transparent 60%), linear-gradient(135deg, #0E2330, #123A3A 60%, #1C3B22)', title: <>學習歷程<br />與研習證明數位化</>, text: '完成章節、測驗與問卷就能下載研習證明，時數自動累積到個人學習歷程。', cta: ['/login', '示範帳號登入'] as const, side: 'cert' },
+  { img: 'hero-1', title: <>把資安能力<br />留在校園裡</>, text: '為學校資訊人員規劃的資安課程：管理制度、攻防實作到國際證照，線上與實體一站完成。', cta: ['/courses', '瀏覽課程'] as const },
+  { img: 'hero-2', title: <>115 年度課程<br />開放報名中</>, text: '職能、專業、證照、通識四大類課程，依職務選擇起點；額滿課程可登記備取。', cta: ['/courses?state=open', '查看開放課程'] as const },
+  { img: 'hero-3', title: <>學習歷程<br />與研習證明數位化</>, text: '完成章節、測驗與問卷就能下載研習證明，時數自動累積到個人學習歷程。', cta: ['/login', '示範帳號登入'] as const },
 ]
 
 function Hero() {
@@ -35,32 +34,13 @@ function Hero() {
   return (
     <section className="hero-carousel" onMouseEnter={() => setPause(true)} onMouseLeave={() => setPause(false)} aria-roledescription="輪播" aria-label="主視覺">
       <AnimatePresence initial={false}>
-        <motion.div key={i} className="slide" style={{ background: s.bg }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.9 }}>
-          <NetCanvas density={0.00008} />
-          <div className="container-xl h-100 position-relative">
-            <div className="row h-100 align-items-center g-4">
-              <div className="col-lg-6">
-                <div className="copy">
-                  <motion.h2 initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.15 }}>{s.title}</motion.h2>
-                  <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.25 }}>{s.text}</motion.p>
-                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }}><Link to={s.cta[0]} className="btn btn-primary btn-lg px-4">{s.cta[1]}<I n="arrow-right" /></Link></motion.div>
-                </div>
-              </div>
-              <div className="col-lg-6 d-none d-lg-block">
-                <motion.div initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.8, delay: 0.2 }} className="d-flex justify-content-end">
-                  {s.side === 'terminal' && <div style={{ width: 'min(100%, 520px)' }}><Terminal /></div>}
-                  {s.side === 'shield' && <img src="/logo.svg" alt="" style={{ height: 300, filter: 'drop-shadow(0 30px 50px rgba(0,0,0,.45))' }} />}
-                  {s.side === 'cert' && (
-                    <div className="bg-white text-ink rounded-4 p-4 shadow-lg" style={{ width: 380, transform: 'rotate(-3deg)' }}>
-                      <div className="d-flex align-items-center gap-2 mb-2"><img src="/logo.svg" alt="" height={34} /><b>研習證明</b></div>
-                      <div className="small text-secondary mb-3">CERTIFICATE OF COMPLETION</div>
-                      <div className="fw-bold fs-5 mb-1">課程名稱</div>
-                      <div className="small text-secondary">研習時數與測驗成績由系統自動帶入</div>
-                      <div className="mt-3 pt-3 border-top d-flex justify-content-between small"><span className="mono">證書編號 CSA-…</span><span style={{ color: 'var(--coral)', fontWeight: 800 }}>學院印信</span></div>
-                    </div>
-                  )}
-                </motion.div>
-              </div>
+        <motion.div key={i} className="slide" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.9 }}>
+          <picture className="bg"><source srcSet={`/img/${s.img}.webp`} type="image/webp" /><img src={`/img/${s.img}.jpg`} alt="" width={1920} height={720} fetchPriority={i === 0 ? 'high' : 'auto'} /></picture>
+          <div className="container-xl copy-wrap">
+            <div className="copy">
+              <motion.h2 initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15 }}>{s.title}</motion.h2>
+              <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.25 }}>{s.text}</motion.p>
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }}><Link to={s.cta[0]} className="btn btn-primary">{s.cta[1]}<I n="arrow-right" /></Link></motion.div>
             </div>
           </div>
         </motion.div>
@@ -96,8 +76,8 @@ function NewsBlock() {
                 <AnimatePresence mode="popLayout">
                   {data ? rows.map((x, k) => (
                     <motion.tr key={`${cat}-${x.id}`} className="go" onClick={() => nav(`/news/${x.id}`)} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ delay: k * 0.05 }}>
-                      <td className="mono small">{ymd(x.publishedAt)}</td>
-                      <td><span className="tag-cyan">{x.category}</span></td>
+                      <td>{ymd(x.publishedAt)}</td>
+                      <td>{x.category}</td>
                       <td className="t">{x.pinned && <I n="thumbtack" className="me-2" />}<Link to={`/news/${x.id}`} className="text-reset text-decoration-none">{x.title}</Link></td>
                     </motion.tr>
                   )) : [0, 1, 2, 3, 4].map((k) => <tr key={k}><td colSpan={3}><Skel h={18} /></td></tr>)}
@@ -133,10 +113,10 @@ function CourseBlock({ data }: { data: HomeRes | null }) {
               <AnimatePresence mode="popLayout">
                 {data ? list.map((c, k) => (
                   <motion.tr key={`${cat}-${c.id}`} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ delay: k * 0.05 }}>
-                    <td className="mono small">{ymd(c.startDate)}</td>
+                    <td>{ymd(c.startDate)}</td>
                     <td>資安{c.category}課程</td>
-                    <td className="t">{c.title}<span className="d-block small text-secondary fw-normal">{c.code}・{c.hours} 小時・名額 {c.taken}/{c.capacity}</span></td>
-                    <td className="mono small">{ymd(c.deadline)}</td>
+                    <td className="t">{c.title}</td>
+                    <td>{ymd(c.deadline)}</td>
                     <td className="btns"><button className="btn-view" onClick={() => nav(`/courses/${c.id}`)}><I n="eye" />查看課程</button></td>
                   </motion.tr>
                 )) : [0, 1, 2, 3, 4].map((k) => <tr key={k}><td colSpan={5}><Skel h={18} /></td></tr>)}

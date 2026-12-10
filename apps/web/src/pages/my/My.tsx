@@ -22,14 +22,21 @@ interface Enr { id: number; status: EnrollStatus; note: string | null; createdAt
 interface EnrRes extends Paged<Enr> { counts: Record<string, number> }
 interface History { summary: { courses: number; hours: number; inProgress: number; goal: number; yearHours: number }; byCategory: Record<string, number>; months: number[]; items: Learn[] }
 
-const Title = ({ eyebrow, title, desc, children }: { eyebrow: string; title: string; desc?: string; children?: React.ReactNode }) => (
-  <div className="page-title">
-    <div className="crumbs-l"><Link to="/" className="text-reset">首頁</Link> <I n="chevron-right" className="small mx-1" /> <Link to="/my" className="text-reset">學員專區</Link> <I n="chevron-right" className="small mx-1" /> <span className="cur">{title}</span></div>
-    <SecTitle zh={title} en={eyebrow} />
-    {desc && <p className="text-secondary">{desc}</p>}
-    {children && <div className="tools">{children}</div>}
-  </div>
-)
+const Title = ({ eyebrow, title, children }: { eyebrow: string; title: string; desc?: string; children?: React.ReactNode }) => {
+  const nav = useNavigate()
+  return (
+    <>
+      <div className="my-title"><SecTitle zh={title} en={eyebrow} /></div>
+      <div className="page-sub">
+        <div>
+          <button type="button" className="back" onClick={() => (window.history.length > 1 ? nav(-1) : nav('/my'))}><I n="arrow-left" />返回</button>
+          <div className="crumbs-l"><Link to="/">首頁</Link><I n="chevron-right" className="small mx-1" /><Link to="/my">學員專區</Link><I n="chevron-right" className="small mx-1" /><span className="cur">{title}</span></div>
+        </div>
+        {children && <div className="tools">{children}</div>}
+      </div>
+    </>
+  )
+}
 const Reqs = ({ l }: { l: Learn }) => (
   <div className="steps-req">
     {l.req.needLessons && <span className={`req${l.req.lessons ? ' ok' : ''}`}><I n={l.req.lessons ? 'circle-check' : 'circle'} s={l.req.lessons ? 'solid' : 'regular'} />章節 {l.done}/{l.chapters}</span>}
@@ -126,7 +133,7 @@ function Enrollments() {
   const tabs = [{ v: '', t: '全部', n: data?.counts[''] }, ...(['pending', 'accepted', 'waitlist', 'rejected', 'cancelled'] as EnrollStatus[]).map((s) => ({ v: s, t: ENROLL_STATUS[s].label, n: data?.counts[s] ?? 0 }))]
   return (
     <>
-      <Title eyebrow="My Enrollments" title="報名課程瀏覽及取消" desc="課程開始前可以自行取消；取消後名額會自動遞補給備取學員。"><Link to="/courses" className="btn btn-primary"><I n="plus" />報名新課程</Link></Title>
+      <Title eyebrow="My Enrollments" title="報名課程瀏覽及取消" desc="課程開始前可以自行取消；取消後名額會自動遞補給備取學員。"><Link to="/courses" className="btn btn-sm btn-primary"><I n="plus" />報名新課程</Link></Title>
       <div className="mb-3"><SegTabs layout="enr" value={q.status} onChange={(v) => set({ status: v })} items={tabs} /></div>
       <div className="filter-bar mb-3"><SearchBox value={q.q} onSearch={(v) => set({ q: v })} placeholder="課程名稱或代碼" /><FSelect label="上課方式" value={q.mode} onChange={(v) => set({ mode: v })} options={Object.entries(MODES) as [string, string][]} /></div>
       <div className="mb-3"><Found total={data?.total ?? 0} active={active} onClear={clear} /></div>
@@ -134,19 +141,20 @@ function Enrollments() {
         <div className="table-card">
           {loading && !data ? <div className="p-4"><Skel h={240} /></div> : data && data.data.length === 0 ? <Empty icon="clipboard-list" title="沒有符合條件的報名紀錄" text={active ? '試試清除篩選條件' : '你還沒有報名任何課程'}>{active ? <button className="btn btn-soft" onClick={clear}>清除條件</button> : <Link to="/courses" className="btn btn-primary">瀏覽課程</Link>}</Empty> : (
             <div className="scroll"><table className="dtable stack" style={{ opacity: loading ? 0.5 : 1 }}>
-              <thead><tr><th>課程</th><th>上課方式</th><th>上課日期</th><th>報名日期</th><th>狀態</th><th className="r">操作</th></tr></thead>
+              <thead><tr><th>開課日期</th><th>課程名稱</th><th>課程時數</th><th>授課教師</th><th>授課方式</th><th>課程狀態</th><th>學員操作</th></tr></thead>
               <tbody>{data?.data.map((e) => (
                 <tr key={e.id}>
-                  <td className="main"><Link to={`/courses/${e.course.id}`} className="t1 text-decoration-none">{e.course.title}</Link><span className="t2 mono">{e.course.code}・{e.course.hours} 小時{e.note ? `・${e.note}` : ''}</span></td>
-                  <td data-label="上課方式"><I n={MODE_ICON[e.course.mode]} className="text-teal me-1" />{MODES[e.course.mode]}</td>
-                  <td data-label="上課日期" className="mono small">{range(e.course.startDate, e.course.endDate)}</td>
-                  <td data-label="報名日期" className="mono small">{ymd(e.createdAt)}</td>
+                  <td data-label="開課日期" className="small">{range(e.course.startDate, e.course.endDate)}</td>
+                  <td className="main"><Link to={`/courses/${e.course.id}`} className="t1 text-decoration-none">{e.course.title}</Link><span className="t2">{e.course.code}・報名於 {ymd(e.createdAt)}{e.note ? `・${e.note}` : ''}</span></td>
+                  <td data-label="課程時數">{e.course.hours} 小時</td>
+                  <td data-label="授課教師">{e.course.teachers || '—'}</td>
+                  <td data-label="授課方式">{MODES[e.course.mode]}</td>
                   <td className="st">{e.completed ? <span className="badge badge-soft-green"><I n="award" className="me-1" />已結業</span> : <StatusBadge s={e.status} />}</td>
                   <td className="act r">
-                    {e.status === 'accepted' && !e.completed && <button className="btn btn-sm btn-soft" onClick={() => nav(e.course.mode === 'onsite' ? '/my/onsite' : `/my/online/${e.id}`)}><I n="circle-play" />上課</button>}
-                    {e.completed && <Link to={`/my/certificate/${e.id}`} className="btn btn-sm btn-soft"><I n="award" />證書</Link>}
-                    {e.canReapply && <Link to={`/courses/${e.course.id}`} className="btn btn-sm btn-light"><I n="rotate-right" />重新報名</Link>}
-                    {e.canCancel && <button className="btn btn-sm btn-outline-danger ms-1" onClick={() => setCancel(e)}><I n="xmark" />取消</button>}
+                    {e.status === 'accepted' && !e.completed && <button className="btn btn-sm btn-cyan" onClick={() => nav(e.course.mode === 'onsite' ? '/my/onsite' : `/my/online/${e.id}`)}><I n="circle-play" />上課</button>}
+                    {e.completed && <Link to={`/my/certificate/${e.id}`} className="btn btn-sm btn-slate"><I n="award" />研習證明</Link>}
+                    {e.canReapply && <Link to={`/courses/${e.course.id}`} className="btn btn-sm btn-primary"><I n="paper-plane" />再次報名</Link>}
+                    {e.canCancel && <button className="btn btn-sm btn-primary" onClick={() => setCancel(e)}><I n="xmark" />取消報名</button>}
                   </td>
                 </tr>
               ))}</tbody>

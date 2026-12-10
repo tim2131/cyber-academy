@@ -378,7 +378,7 @@ export function Messages() {
             <motion.button key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }} className="panel p-3 text-start d-flex gap-3 card-lift w-100" style={{ marginTop: 0, borderLeft: m.status === 'new' ? '4px solid var(--coral)' : undefined }} onClick={() => { setOpen(m); setReply(''); setErr('') }}>
               <span className="avatar flex-none">{initial(m.name)}</span>
               <div className="min-w-0 flex-grow-1">
-                <div className="d-flex flex-wrap align-items-center gap-2"><b>{m.name}</b><span className="small text-secondary">{m.email}</span><span className="badge badge-soft-teal">{m.topic}</span><span className="ms-auto small text-secondary">{ago(m.createdAt)}</span></div>
+                <div className="d-flex flex-wrap align-items-center gap-2"><b>{m.name}</b><span className="small text-secondary text-break">{m.email}</span><span className="badge badge-soft-teal">{m.topic}</span><span className="ms-auto small text-secondary">{ago(m.createdAt)}</span></div>
                 <p className="small mb-0 mt-1 text-secondary" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{m.content}</p>
               </div>
               <span className="flex-none align-self-center"><Badge s={m.status} /></span>

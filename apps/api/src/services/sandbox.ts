@@ -18,6 +18,8 @@ const DAY = 86400e3
 const rand = (n: number, salt: number) => { const x = Math.sin(n * 12.9898 + salt * 78.233) * 43758.5453; return x - Math.floor(x) }
 const ymd = (d: Date) => d.toISOString().slice(0, 10)
 const dayAt = (offset: number, h = 10) => { const d = new Date(Date.now() + offset * DAY); d.setUTCHours(h - 8, Math.floor(rand(offset, h) * 59), 0, 0); return d }
+// 已經發生的事（紀錄、消息、留言）：今天的時間點若還沒到，改成幾分鐘前，避免出現未來時間
+const pastAt = (offset: number, h = 10, k = 0) => new Date(Math.min(+dayAt(offset, h), Date.now() - (k + 1) * 3 * 60e3))
 
 const SURNAMES = '陳林黃張李王吳劉蔡楊許鄭謝郭洪曾邱廖賴周徐蘇葉莊呂江何蕭羅高潘簡朱鍾彭游詹胡施沈余趙盧梁顏柯翁魏孫戴'.split('')
 const GIVEN = ['怡君', '雅婷', '冠宇', '家豪', '宗翰', '佩珊', '承恩', '詩涵', '俊宏', '欣怡', '彥廷', '思妤', '柏翰', '雅筑', '建宏', '郁婷', '子軒', '品妍', '志明', '婉婷', '家瑋', '宜庭', '育誠', '佳蓉', '博文', '靜宜', '信宏', '曉雯', '偉倫', '惠如']
@@ -56,7 +58,7 @@ export async function seedSandbox(conn: PoolConnection, sbx: string) {
   // ---- 帳號：示範學員、管理者、40 位其他學員
   const users: unknown[][] = [
     [sbx, DEMO_STUDENT.email, DEMO_STUDENT.name, DEMO_STUDENT.phone, DEMO_STUDENT.org, DEMO_STUDENT.orgType, DEMO_STUDENT.jobTitle, hash, 'student', 'active', 1, dayAt(-180), dayAt(-1, 21)],
-    [sbx, DEMO_ADMIN.email, DEMO_ADMIN.name, DEMO_ADMIN.phone, DEMO_ADMIN.org, DEMO_ADMIN.orgType, DEMO_ADMIN.jobTitle, hash, 'admin', 'active', 1, dayAt(-400), dayAt(0, 9)],
+    [sbx, DEMO_ADMIN.email, DEMO_ADMIN.name, DEMO_ADMIN.phone, DEMO_ADMIN.org, DEMO_ADMIN.orgType, DEMO_ADMIN.jobTitle, hash, 'admin', 'active', 1, dayAt(-400), pastAt(0, 9, 20)],
   ]
   for (let i = 0; i < 40; i++) {
     const [org, type] = ORGS[i % ORGS.length]
@@ -125,7 +127,7 @@ export async function seedSandbox(conn: PoolConnection, sbx: string) {
 
   // ---- 最新消息、常見問題
   await exec(conn, 'INSERT INTO news (sandbox_id, category, title, summary, body, pinned, status, views, published_at) VALUES ?', [
-    NEWS.map(([cat, title, summary, ago, pinned], i) => [sbx, cat, title, summary, newsBody(title, summary, cat), pinned, 'published', 120 + Math.round(rand(i, 9) * 1800), dayAt(-ago, 9 + (i % 6))]),
+    NEWS.map(([cat, title, summary, ago, pinned], i) => [sbx, cat, title, summary, newsBody(title, summary, cat), pinned, 'published', 120 + Math.round(rand(i, 9) * 1800), pastAt(-ago, 9 + (i % 6), 30 + i)]),
   ])
   await exec(conn, 'INSERT INTO news (sandbox_id, category, title, summary, body, pinned, status, views, published_at) VALUES ?', [[[sbx, '活動', '寒假資安營隊（草稿）', '規劃中的寒假資安營隊，內容與日期尚未確定。', '活動規劃中，確定後再公告。內容預計包含 CTF 解題與資安職涯分享。', 0, 'draft', 0, dayAt(10)]]])
   await exec(conn, 'INSERT INTO faqs (sandbox_id, category, q, a, sort) VALUES ?', [FAQS.map(([cat, qq, a], i) => [sbx, cat, qq, a, i + 1])])
@@ -142,7 +144,7 @@ export async function seedSandbox(conn: PoolConnection, sbx: string) {
     ['林雅琪', '課程諮詢', '線上課程有沒有字幕？我們學校有聽障同仁想參加。', '', 5],
   ]
   await exec(conn, 'INSERT INTO messages (sandbox_id, name, email, phone, topic, content, status, reply, replied_by, created_at, replied_at) VALUES ?', [
-    MSG.map(([nm, topic, content, reply, ago], i) => [sbx, nm, `contact${i + 1}@example.edu.tw`, i % 2 ? '' : `09${30 + i}-000-${100 + i}`, topic, content, reply ? 'replied' : 'new', reply || null, reply ? admin : null, dayAt(-ago, 10 + i), reply ? dayAt(-ago + 1, 15) : null]),
+    MSG.map(([nm, topic, content, reply, ago], i) => [sbx, nm, `contact${i + 1}@example.edu.tw`, i % 2 ? '' : `09${30 + i}-000-${100 + i}`, topic, content, reply ? 'replied' : 'new', reply || null, reply ? admin : null, pastAt(-ago, 10 + i, 10 + i), reply ? pastAt(-ago + 1, 15, i) : null]),
   ])
 
   // ---- 操作紀錄
@@ -151,7 +153,7 @@ export async function seedSandbox(conn: PoolConnection, sbx: string) {
     [9, '修改課程', 'CS-C301 CISSP 認證衝刺班', '名額 30 → 35'], [6, '審核報名', 'CS-A201 網頁應用程式滲透測試入門', '正取 26 人、備取 4 人'], [5, '回覆訊息', '陳俊男', '課程諮詢'],
     [3, '回覆訊息', '張文彬', '帳號問題'], [2, '修改常見問題', '一個人可以同時報名幾門課？', '更新回答內容'], [1, '停權', studentName(27), '帳號共用'], [0, '登入', DEMO_ADMIN.name, '後台登入'],
   ]
-  await exec(conn, 'INSERT INTO admin_logs (sandbox_id, user_id, action, target, detail, created_at) VALUES ?', [LOGS.map(([ago, a, t, d], i) => [sbx, admin, a, t, d, dayAt(-ago, 9 + i % 8)])])
+  await exec(conn, 'INSERT INTO admin_logs (sandbox_id, user_id, action, target, detail, created_at) VALUES ?', [LOGS.map(([ago, a, t, d], i) => [sbx, admin, a, t, d, pastAt(-ago, 9 + i % 8, LOGS.length - i)])])
 }
 
 export function newsBody(title: string, summary: string, cat: string) {

@@ -136,14 +136,11 @@ function Footer() {
           <div className="ft-links">{[...ABOUT, ...NAV].map((x) => <Link key={x.to} to={x.to}>{x.t}</Link>)}</div>
         </div>
       </div>
-      <div className="ft-copy">Copyright © {new Date().getFullYear()} 版權所有 {BRAND.name} {BRAND.en} All rights reserved.<span className="d-block d-sm-inline ms-sm-2 opacity-75">（作品集示範網站，單位、人物與聯絡方式皆為虛構）</span></div>
+      <div className="ft-copy">Copyright © {new Date().getFullYear()} 版權所有 {BRAND.name} {BRAND.en} All rights reserved.<span className="note">作品集示範網站：單位、人物與聯絡方式皆為虛構；每位訪客有獨立的示範資料，24 小時後自動重置。</span></div>
     </footer>
   )
 }
 
-function DemoBar() {
-  return <div className="demo-bar"><I n="flask" className="me-1" />這是作品集示範網站，<b>每位訪客都有獨立的示範資料</b>，可以放心操作；資料 24 小時後自動重置。</div>
-}
 function ToTop() {
   const s = useScrolled(600)
   return <AnimatePresence>{s && <motion.button className="to-top" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="回到頁首"><I n="arrow-up" /></motion.button>}</AnimatePresence>
@@ -159,7 +156,7 @@ const Page = ({ children }: { children: ReactNode }) => {
 }
 
 export function PublicLayout() {
-  return <><DemoBar /><Header /><main id="main"><Page><Outlet /></Page></main><Footer /><ToTop /></>
+  return <><Header /><main id="main"><Page><Outlet /></Page></main><Footer /><ToTop /></>
 }
 
 /** 子頁：淡粉底＋白色卡片 */
@@ -199,18 +196,17 @@ const MY = [
 function SideLinks({ items }: { items: { to: string; icon: string; t: string; end?: boolean; cnt?: number }[] }) {
   return <>{items.map((x) => (
     <NavLink key={x.to} to={x.to} end={x.end} className="side-link">
-      {({ isActive }) => <>{isActive && <motion.span layoutId="sidebar" className="bar" />}<I n={x.icon} />{x.t}{!!x.cnt && <span className="cnt">{x.cnt}</span>}</>}
+      {({ isActive }) => <>{isActive && <motion.span layoutId="sidebar" className="bar" />}<I n={x.icon} /><span className="lb">{x.t}</span>{!!x.cnt && <span className="cnt">{x.cnt}</span>}</>}
     </NavLink>
   ))}</>
 }
 export function StudentLayout() {
   const { me } = useSession()
   return (
-    <><DemoBar /><Header />
+    <><Header />
       <main className="dash-wrap">
         <div className="dash">
           <aside className="dash-side" aria-label="學員選單">
-            {me && <div className="who"><span className="avatar lg">{initial(me.name)}</span><div className="min-w-0"><b>{me.name}</b><small>{me.org}</small><small>{me.jobTitle}</small></div></div>}
             <SideLinks items={MY} />
           </aside>
           <div className="min-w-0"><Page><Outlet /></Page></div>

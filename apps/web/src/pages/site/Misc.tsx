@@ -104,17 +104,14 @@ export function Contact() {
       <PageHead eyebrow="Contact Us" title="聯絡我們" desc="課程諮詢、報名問題或合作提案，都可以留言給我們。" crumbs={[['聯絡我們']]} />
       <section className="section-sm">
         <div className="container-xl">
-          <div className="row g-4">
-            <div className="col-lg-4">
-              <div className="panel h-100" style={{ background: 'linear-gradient(160deg,#0B2233,#0F3A4E)', color: '#fff', border: 0 }}>
-                <h2 className="h5 text-white mb-4">聯絡資訊</h2>
-                {[['location-dot', '地址', '示範市示範區學府路 100 號 資訊大樓 4 樓'], ['phone', '電話', '(02) 2000-0000 分機 1234'], ['envelope', '信箱', 'service@example.edu.tw'], ['clock', '服務時間', '週一至週五 09:00–17:00']].map(([ic, k, v]) => (
-                  <div key={k} className="d-flex gap-3 mb-4"><span className="d-grid flex-none" style={{ width: 42, height: 42, borderRadius: 12, placeItems: 'center', background: 'rgba(69,191,189,.16)', color: '#45BFBD' }}><I n={ic} /></span><div><small style={{ color: 'rgba(255,255,255,.6)' }}>{k}</small><div className="fw-semibold">{v}</div></div></div>
-                ))}
-                <div className="small p-3 rounded-3" style={{ background: 'rgba(255,255,255,.06)', color: 'rgba(255,255,255,.7)' }}><I n="circle-info" className="me-1" />示範網站：地址、電話與信箱皆為虛構。</div>
-              </div>
-            </div>
-            <div className="col-lg-8">
+          <div className="contact-tiles">
+            {[['location-dot', '地址', '示範市示範區學府路 100 號 資訊大樓 4 樓'], ['phone', '電話', '(02) 2000-0000 分機 1234'], ['envelope', '電子信箱', 'service@example.edu.tw']].map(([ic, k, v]) => (
+              <div key={k} className="tile"><I n={ic} /><b>{k}</b><span>{v}</span></div>
+            ))}
+          </div>
+          <p className="text-center small text-secondary mb-4">服務時間：週一至週五 09:00–17:00（示範網站：地址、電話與信箱皆為虛構）</p>
+          <div className="row justify-content-center">
+            <div className="col-lg-8 col-xl-7">
               <div className="panel">
                 <AnimatePresence mode="wait">
                   {sent ? (

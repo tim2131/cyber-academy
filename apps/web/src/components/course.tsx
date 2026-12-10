@@ -1,6 +1,6 @@
 // 課程卡片與封面：封面用程式產生的幾何圖樣，依分類換色、依編號換圖形
 import { Link, useNavigate } from 'react-router'
-import { CATEGORY_INFO, MODES, type Category, type Mode } from '@cta/shared'
+import { MODES, type Category, type Mode } from '@cta/shared'
 import type { JSX } from 'react'
 import { I } from './ui'
 import { range, ymd, daysLeft } from '../lib/format'
@@ -20,10 +20,10 @@ export const STATE: Record<CourseCardT['state'], { t: string; c: string }> = {
   open: { t: '報名中', c: 'badge-soft-success' }, full: { t: '額滿・可備取', c: 'badge-soft-warning' }, closed: { t: '已截止', c: 'badge-soft-secondary' }, ended: { t: '已截止', c: 'badge-soft-secondary' },
 }
 
-// 封面：半圓形的能力地圖（原稿樣式），依分類換色、依編號換排列
-const ARC: Record<string, [string, string]> = { teal: ['#E07B39', '#3E9A6B'], navy: ['#2F3845', '#3EB6D2'], green: ['#3C8F2B', '#9BCB5B'], amber: ['#DD4B39', '#F2A541'] }
+// 封面：半圓形的能力地圖（原稿樣式：左橘右綠），依編號換排列，中間標示分類
+const ARC: [string, string] = ['#E08A4B', '#3E9A6B']
 export function Cover({ cat, seed, code, big }: { cat: Category; seed: number; code?: string; big?: boolean }) {
-  const [a, b] = ARC[CATEGORY_INFO[cat]?.tone ?? 'teal']
+  const [a, b] = ARC
   const rings = 4, seg = 9 + (seed % 3) * 2, cx = 200, cy = 190
   const arcs: JSX.Element[] = []
   for (let r = 0; r < rings; r++) {
@@ -32,7 +32,7 @@ export function Cover({ cat, seed, code, big }: { cat: Category; seed: number; c
       const t1 = Math.PI + (k / seg) * Math.PI + 0.012, t2 = Math.PI + ((k + 1) / seg) * Math.PI - 0.012
       const p = (rr: number, t: number) => `${cx + rr * Math.cos(t)} ${cy + rr * Math.sin(t)}`
       const left = k < seg / 2
-      const op = 0.35 + (((k * 7 + r * 3 + seed) % 5) / 5) * 0.65
+      const op = 0.3 + (((k * 7 + r * 3 + seed) % 5) / 5) * 0.6
       arcs.push(<path key={`${r}-${k}`} d={`M ${p(r1, t1)} A ${r1} ${r1} 0 0 1 ${p(r1, t2)} L ${p(r2, t2)} A ${r2} ${r2} 0 0 0 ${p(r2, t1)} Z`} fill={left ? a : b} fillOpacity={op} />)
     }
   }
