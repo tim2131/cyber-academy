@@ -10,7 +10,7 @@ import { initial, n } from '../lib/format'
 
 export const Brand = ({ to = '/', light }: { to?: string; light?: boolean }) => (
   <Link to={to} className="brand" aria-label={`${BRAND.name} 首頁`}>
-    <img src="/logo.svg" alt="" width={31} height={42} />
+    <img src="/logo.svg" alt="" width={35} height={43} />
     <span className="min-w-0"><span className="brand-name" style={light ? { color: '#fff' } : undefined}>{BRAND.name}</span><span className="brand-en">{BRAND.en}</span></span>
   </Link>
 )
