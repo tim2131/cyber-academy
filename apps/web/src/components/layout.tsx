@@ -224,34 +224,35 @@ const ADM: { g: string; items: { to: string; icon: string; t: string; end?: bool
   { g: '系統', items: [{ to: '/admin/logs', icon: 'clock-rotate-left', t: '操作紀錄' }] },
 ]
 const MTAB = [['/admin', 'gauge-high', '總覽'], ['/admin/enrollments', 'clipboard-check', '審核'], ['/admin/courses', 'book', '課程'], ['/admin/students', 'users', '學員'], ['/admin/more', 'ellipsis', '更多']]
+/** 後台：和學員專區同一套外框（網站頁首＋左側選單＋頁尾），整頁只有一條捲軸 */
 export function AdminLayout() {
   const { me, logout } = useSession()
   const nav = useNavigate()
   const { pathname } = useLocation()
   const title = ADM.flatMap((g) => g.items).filter((x) => x.end ? pathname === x.to : pathname.startsWith(x.to)).sort((a, b) => b.to.length - a.to.length)[0]?.t ?? (pathname === '/admin/more' ? '更多功能' : '管理後台')
   return (
-    <div className="admin-shell">
-      <aside className="admin-side" aria-label="後台選單">
-        <Brand to="/admin" light />
-        {ADM.map((g) => <div key={g.g}><div className="grp-lb">{g.g}</div><SideLinks items={g.items} /></div>)}
-        <div className="mt-auto pt-3">
-          <Link to="/" className="side-link"><I n="arrow-up-right-from-square" />回到前台網站</Link>
-          <button className="side-link w-100 border-0 bg-transparent" onClick={async () => { await logout(); nav('/login') }}><I n="right-from-bracket" />登出</button>
-        </div>
-      </aside>
-      <div className="min-w-0">
-        <div className="admin-top">
-          <Link to="/admin" className="d-lg-none flex-none"><img src="/logo.svg" alt="資安技能學院" height={34} /></Link>
-          <div className="admin-crumb"><span className="d-none d-md-inline">管理後台</span><I n="chevron-right" className="small d-none d-md-inline" /><b>{title}</b></div>
-          <div className="ms-auto d-flex align-items-center gap-2">
-            <Link to="/" className="btn btn-light btn-sm d-none d-md-inline-flex"><I n="globe" />前台</Link>
-            {me && <span className="user-chip"><span className="avatar">{initial(me.name)}</span><span className="d-none d-sm-inline">{me.name}</span></span>}
+    <><Header />
+      <main className="dash-wrap admin-wrap">
+        <div className="dash admin-dash">
+          <aside className="admin-side" aria-label="後台選單">
+            <div className="admin-side-in">
+              {me && <div className="who"><span className="avatar">{initial(me.name)}</span><span className="min-w-0"><b>{me.name}</b><small>管理後台</small></span></div>}
+              {ADM.map((g) => <div key={g.g}><div className="grp-lb">{g.g}</div><SideLinks items={g.items} /></div>)}
+              <div className="side-foot">
+                <Link to="/" className="side-link"><I n="arrow-up-right-from-square" />回到前台網站</Link>
+                <button className="side-link w-100 border-0 bg-transparent" onClick={async () => { await logout(); nav('/login') }}><I n="right-from-bracket" />登出</button>
+              </div>
+            </div>
+          </aside>
+          <div className="min-w-0 admin-main">
+            <nav className="admin-crumb" aria-label="麵包屑"><Link to="/admin">管理後台</Link><I n="chevron-right" className="small" /><b>{title}</b></nav>
+            <Page><Outlet /></Page>
           </div>
         </div>
-        <main className="admin-main"><Page><Outlet /></Page></main>
-      </div>
+      </main>
+      <Footer /><ToTop />
       <nav className="admin-mtab" aria-label="後台頁籤">{MTAB.map(([to, ic, t]) => <NavLink key={to} to={to} end={to === '/admin'}><I n={ic} />{t}</NavLink>)}</nav>
-    </div>
+    </>
   )
 }
 export const ADMIN_MENU = ADM

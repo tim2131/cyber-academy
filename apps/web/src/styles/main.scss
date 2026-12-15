@@ -515,28 +515,35 @@ a.kpi:hover { transform: translateY(-3px); box-shadow: $box-shadow; }
 @media print { .site-hd, .site-ft, .no-print, .demo-bar, .to-top, .dash-side { display: none !important; } body { background: #fff; } .cert { box-shadow: none; } .dash { display: block; padding: 0; } }
 
 /* 後台 */
-.admin-shell { display: grid; grid-template-columns: 264px minmax(0, 1fr); min-height: 100vh; }
-.admin-side { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: linear-gradient(180deg, #061722, $ink); color: rgba(255, 255, 255, .75); padding: 1.25rem 1rem; display: flex; flex-direction: column; gap: .2rem; }
-.admin-side .brand-name { color: #fff; }
-.admin-side .brand-en { color: rgba(255, 255, 255, .5); }
-.admin-side .grp-lb { font-size: .7rem; letter-spacing: .16em; color: rgba(255, 255, 255, .4); margin: 1.1rem .85rem .35rem; }
+/* 後台：網站頁首＋深灰藍側欄＋內容＋頁尾；整頁只有一條捲軸（側欄不自己捲動） */
+.admin-wrap { background: #F3F7F8; }
+.admin-dash { grid-template-columns: 252px minmax(0, 1fr); min-height: calc(100vh - var(--hd)); padding: 0 !important; gap: 0 !important; background: transparent !important; }
+.admin-side { background: linear-gradient(180deg, #061722, $ink); color: rgba(255, 255, 255, .75); }
+.admin-side-in { padding: 1rem .85rem 1.5rem; display: flex; flex-direction: column; gap: .2rem; }
+/* 視窗夠高時選單跟著畫面固定；太矮就跟著頁面一起捲，不會出現第二條捲軸、也不會被裁掉 */
+@media (min-height: 880px) { .admin-side-in { position: sticky; top: var(--hd); } }
+.admin-side .who { display: flex; align-items: center; gap: .75rem; padding: .35rem .5rem 1rem; margin-bottom: .25rem; border-bottom: 1px solid rgba(255, 255, 255, .1); }
+.admin-side .who b { display: block; color: #fff; font-size: .98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.admin-side .who small { display: block; color: rgba(255, 255, 255, .5); font-size: .76rem; }
+.admin-side .grp-lb { font-size: .7rem; letter-spacing: .16em; color: rgba(255, 255, 255, .4); margin: 1rem .85rem .35rem; }
 .admin-side .side-link { color: rgba(255, 255, 255, .72); }
 .admin-side .side-link i { color: rgba(255, 255, 255, .45); }
 .admin-side .side-link:hover { background: rgba(255, 255, 255, .07); color: #fff; }
 .admin-side .side-link.active { background: rgba(69, 191, 189, .16); color: #fff; }
 .admin-side .side-link.active i { color: $teal-bright; }
 .admin-side .side-link .bar { left: -1rem; background: $teal-bright; }
-.admin-top { position: sticky; top: 0; z-index: 20; height: 68px; display: flex; align-items: center; gap: 1rem; padding: 0 2rem; background: rgba(243, 247, 248, .88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
-.admin-main { padding: 1.75rem 2rem 3rem; }
-.admin-crumb { display: flex; align-items: center; gap: .5rem; font-size: .88rem; color: var(--muted); min-width: 0; }
+.admin-side .side-foot { margin-top: 1.25rem; padding-top: .75rem; border-top: 1px solid rgba(255, 255, 255, .1); }
+.admin-main { padding: 1.25rem clamp(1rem, 2.5vw, 2rem) 3rem; background: #F3F7F8; }
+.admin-crumb { display: flex; align-items: center; gap: .5rem; font-size: .88rem; color: var(--muted); min-width: 0; margin-bottom: 1rem; }
 .admin-crumb a { color: var(--muted); }
-.admin-crumb b { color: var(--ink); font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.admin-crumb b { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .admin-mtab { display: none; }
 @include media-breakpoint-down(lg) {
-  .admin-shell { grid-template-columns: 1fr; }
+  .admin-dash { grid-template-columns: 1fr; min-height: 0; }
   .admin-side { display: none; }
-  .admin-top { padding: 0 1rem; height: 60px; }
-  .admin-main { padding: 1rem 1rem 6rem; }
+  .admin-main { padding: 1rem 1rem 2rem; }
+  .admin-wrap ~ .site-ft { padding-bottom: calc(58px + env(safe-area-inset-bottom, 0px)); }
+  .admin-wrap ~ .to-top { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
   .admin-mtab { display: grid; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1040; grid-template-columns: repeat(5, 1fr); background: $ink; padding-bottom: env(safe-area-inset-bottom, 0); }
   .admin-mtab a { display: flex; flex-direction: column; align-items: center; gap: .2rem; padding: .6rem .2rem .55rem; color: rgba(255, 255, 255, .6); font-size: .7rem; text-decoration: none; position: relative; }
   .admin-mtab a i { font-size: 1.05rem; }
@@ -581,7 +588,6 @@ a.kpi:hover { transform: translateY(-3px); box-shadow: $box-shadow; }
 @include media-breakpoint-up(xxl) { .dtable td.mono, .dtable td[data-label="上課日期"] { white-space: nowrap; } }
 /* 1200–1399：側欄佔掉寬度，縮小儲存格內距、日期可在「–」處換行，讓操作欄完整顯示 */
 @media (min-width: 1200px) and (max-width: 1399.98px) { .dtable th, .dtable td { padding-left: .7rem; padding-right: .7rem; } .dtable td.main { min-width: 11rem; } .dtable .motive { max-width: 8rem; } }
-@include media-breakpoint-up(lg) { .admin-shell { background: linear-gradient(90deg, #061722 264px, transparent 264px); } }
 
 /* =====================================================================
    依原設計稿的版面語言（覆寫上方預設）
