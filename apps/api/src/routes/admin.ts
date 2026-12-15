@@ -15,6 +15,10 @@ import { log } from './auth'
 import { COURSE_COLS, paged, teacherMap, toCard } from './site'
 import { requirement } from './student'
 
+/** 數量上限：示範資料限制較嚴（防濫用），站長的正式資料放寬 */
+const cap = (req: Request, demo: number) => (req.sandbox?.permanent ? demo * 20 : demo)
+const capMsg = (req: Request, what: string) => (req.sandbox?.permanent ? `${what}已達上限，請先刪除不需要的資料` : `示範環境的${what}已達上限，請先重設示範資料`)
+
 export const adminRouter = Router()
 adminRouter.use(requireRole('admin'))
 const sbx = (req: Request) => req.sandbox!.id
@@ -117,7 +121,7 @@ adminRouter.post('/courses', async (req, res) => {
   await checkTeachers(req, d.teacherIds)
   const S = sbx(req)
   const [{ n }] = await q(pool, 'SELECT COUNT(*) AS n FROM courses WHERE sandbox_id = ?', [S])
-  if (Number(n) >= 60) throw conflict('示範環境的課程數已達上限，請先重設示範資料')
+  if (Number(n) >= cap(req, 60)) throw conflict(capMsg(req, '課程數'))
   const prefix = { 職能訓練: 'G', 專業訓練: 'A', 證照訓練: 'C', 通識訓練: 'W' }[d.category]
   const code = `CS-${prefix}${String(500 + Number(n)).slice(-3)}`
   const r = await exec(pool, `INSERT INTO courses (sandbox_id, code, title, category, mode, level, hours, start_date, end_date, deadline, location, capacity, teacher_ids, summary, intro, chapters, notes, status, quiz, tags, cover)
@@ -153,7 +157,7 @@ adminRouter.post('/courses/:id/duplicate', async (req, res) => {
   const [c] = await q(pool, 'SELECT * FROM courses WHERE sandbox_id = ? AND id = ?', [S, Number(req.params.id)])
   if (!c) throw notFound('找不到這門課程')
   const [{ n }] = await q(pool, 'SELECT COUNT(*) AS n FROM courses WHERE sandbox_id = ?', [S])
-  if (Number(n) >= 60) throw conflict('示範環境的課程數已達上限，請先重設示範資料')
+  if (Number(n) >= cap(req, 60)) throw conflict(capMsg(req, '課程數'))
   const code = `${String(c.code).slice(0, 4)}${String(500 + Number(n)).slice(-3)}`
   const r = await exec(pool, `INSERT INTO courses (sandbox_id, code, title, category, mode, level, hours, start_date, end_date, deadline, location, capacity, teacher_ids, summary, intro, chapters, notes, quiz, tags, cover, status)
     SELECT sandbox_id, ?, CONCAT(LEFT(title, 54), '（複製）'), category, mode, level, hours, start_date, end_date, deadline, location, capacity, teacher_ids, summary, intro, chapters, notes, quiz, tags, cover, 'draft' FROM courses WHERE id = ?`, [code, c.id])
@@ -294,7 +298,7 @@ const newsAt = (d: string) => new Date(d + 'T01:00:00Z')
 adminRouter.post('/news', async (req, res) => {
   const d = body(req, newsSchema)
   const [{ n }] = await q(pool, 'SELECT COUNT(*) AS n FROM news WHERE sandbox_id = ?', [sbx(req)])
-  if (Number(n) >= 80) throw conflict('示範環境的消息數已達上限，請先重設示範資料')
+  if (Number(n) >= cap(req, 80)) throw conflict(capMsg(req, '消息數'))
   const r = await exec(pool, 'INSERT INTO news (sandbox_id, category, title, summary, body, pinned, status, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [sbx(req), d.category, d.title, d.summary, d.body, d.pinned ? 1 : 0, d.status, newsAt(d.publishedAt)])
   await log(req, d.status === 'published' ? '發布消息' : '新增草稿', d.title, `${d.category}${d.pinned ? '・置頂' : ''}`)
   res.status(201).json({ id: r.insertId, message: d.status === 'published' ? '已發布消息' : '已儲存草稿' })
@@ -335,7 +339,7 @@ adminRouter.get('/faqs', async (req, res) => {
 adminRouter.post('/faqs', async (req, res) => {
   const d = body(req, faqSchema)
   const [{ n, m }] = await q(pool, 'SELECT COUNT(*) AS n, COALESCE(MAX(sort), 0) AS m FROM faqs WHERE sandbox_id = ?', [sbx(req)])
-  if (Number(n) >= 60) throw conflict('示範環境的常見問題數已達上限')
+  if (Number(n) >= cap(req, 60)) throw conflict(capMsg(req, '常見問題數'))
   const r = await exec(pool, 'INSERT INTO faqs (sandbox_id, category, q, a, sort) VALUES (?, ?, ?, ?, ?)', [sbx(req), d.category, d.q, d.a, Number(m) + 1])
   await log(req, '新增常見問題', d.q, d.category)
   res.status(201).json({ id: r.insertId, message: '已新增常見問題' })

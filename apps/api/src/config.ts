@@ -18,8 +18,13 @@ const schema = z.object({
   /** 部署在反向代理後面時設為 1，才能取得真實 IP */
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   COOKIE_SECURE: bool,
-  SANDBOX_TTL_HOURS: z.coerce.number().positive().default(24),
+  /** 訪客示範資料閒置多久後清除（預設 30 天） */
+  SANDBOX_TTL_HOURS: z.coerce.number().positive().default(720),
   MAX_SANDBOXES: z.coerce.number().int().positive().default(500),
+  /** 站長密碼：設定後可用「站長登入」進入永久保存的正式資料（至少 12 字元，只放在主機的環境變數） */
+  OWNER_PASSWORD: z.string().optional(),
+  /** 站長登入用的信箱 */
+  OWNER_EMAIL: z.string().email().default('owner@example.com'),
   SESSION_IDLE_MINUTES: z.coerce.number().int().positive().default(120),
   /** 雲端資料庫要求加密連線時設為 true（例如 TiDB Cloud） */
   DB_SSL: bool,
@@ -76,4 +81,6 @@ export const config = {
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean),
   cookieSecure: env.COOKIE_SECURE ?? env.NODE_ENV === 'production',
+  /** 站長密碼未設定或太短時視為未啟用 */
+  ownerPassword: (env.OWNER_PASSWORD ?? '').length >= 12 ? (env.OWNER_PASSWORD as string) : '',
 }

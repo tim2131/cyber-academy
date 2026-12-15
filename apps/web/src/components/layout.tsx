@@ -31,7 +31,7 @@ const NAV = [
 const DARK_TOP = (p: string) => p === '/' || /^\/(about|news|courses|partners|faq|contact)(\/|$)/.test(p)
 
 function UserMenu() {
-  const { me, logout } = useSession()
+  const { me, logout, mode } = useSession()
   const nav = useNavigate()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -46,7 +46,7 @@ function UserMenu() {
       <AnimatePresence>
         {open && (
           <motion.div className="dropdown-menu show p-2" style={{ right: 0, left: 'auto', top: 'calc(100% + 8px)', minWidth: 230 }} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
-            <div className="px-3 py-2 border-bottom mb-1"><b className="d-block">{me.name}</b><small className="text-secondary">{me.role === 'admin' ? '管理者' : '學員'}・{me.email}</small></div>
+            <div className="px-3 py-2 border-bottom mb-1"><b className="d-block">{me.name}</b><small className="text-secondary">{me.role === 'admin' ? '管理者' : '學員'}・{me.email}</small>{mode === 'owner' && <small className="owner-tag"><I n="shield-halved" className="me-1" />正式資料・修改會永久保存</small>}</div>
             {links.map(([to, ic, t]) => <Link key={to} className="dropdown-item rounded-3 py-2" to={to} onClick={() => setOpen(false)}><I n={ic} fw className="me-2 text-teal" />{t}</Link>)}
             <div className="dropdown-divider" />
             <button className="dropdown-item rounded-3 py-2 text-danger" onClick={async () => { setOpen(false); await logout(); nav('/') }}><I n="right-from-bracket" fw className="me-2" />登出</button>
@@ -121,7 +121,7 @@ function Header() {
 }
 
 function Footer() {
-  const { visits } = useSession()
+  const { visits, mode } = useSession()
   return (
     <footer className="site-ft">
       <div className="ft-main">
@@ -136,7 +136,7 @@ function Footer() {
           <div className="ft-links">{[...ABOUT, ...NAV].map((x) => <Link key={x.to} to={x.to}>{x.t}</Link>)}</div>
         </div>
       </div>
-      <div className="ft-copy">Copyright © {new Date().getFullYear()} 版權所有 {BRAND.name} {BRAND.en} All rights reserved.<span className="note">作品集示範網站：單位、人物與聯絡方式皆為虛構；每位訪客有獨立的示範資料，24 小時後自動重置。</span></div>
+      <div className="ft-copy">Copyright © {new Date().getFullYear()} 版權所有 {BRAND.name} {BRAND.en} All rights reserved.<span className="note">{mode === 'owner' ? '目前為站長的正式資料：所有修改都會永久保存，訪客的示範資料不會影響這裡。' : '作品集示範網站：單位、人物與聯絡方式皆為虛構；每位訪客有獨立的示範資料，30 天未使用自動清除。'}</span></div>
     </footer>
   )
 }

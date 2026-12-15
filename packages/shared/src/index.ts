@@ -59,7 +59,7 @@ const phone = z.string().trim().regex(/^09\d{2}-?\d{3}-?\d{3}$|^0\d{1,2}-?\d{6,8
 const name = z.string().trim().min(2, '請輸入姓名').max(20, '姓名最多 20 個字')
 const date = (msg: string) => z.string().regex(/^\d{4}-\d{2}-\d{2}$/, msg)
 
-export const loginSchema = z.object({ email, password: z.string().min(1, '請輸入密碼').max(64), remember: z.boolean().optional() })
+export const loginSchema = z.object({ email, password: z.string().min(1, '請輸入密碼').max(128), remember: z.boolean().optional(), owner: z.boolean().optional() })
 export const registerSchema = z.object({
   email, password, confirm: z.string(), name, phone,
   org: z.string().trim().min(2, '請輸入服務單位').max(40),

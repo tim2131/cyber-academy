@@ -48,3 +48,7 @@ docker compose up --build        # http://localhost:4210
 1. 匯入這個 repo，Framework 選 Other（`vercel.json` 已設定好建置與路由）。
 2. 環境變數只需要 `DATABASE_URL`（TiDB 連線字串，資料庫名稱建議 `cta`）。
 3. 不需要手動建表：API 第一次啟動時會自動執行資料表遷移。
+4. （選用）站長模式：在 Vercel 加上 `OWNER_PASSWORD`（至少 12 字元的隨機密碼，只放在環境變數，不要寫進程式碼）。
+   登入頁會多一個「站長」選項，帳號 `owner@example.com`（可用 `OWNER_EMAIL` 改），進去後是永久保存的正式資料，和訪客的示範資料完全分開。
+   站長密碼以環境變數為準，要改密碼就改環境變數後重新部署。
+5. 訪客的示範資料預設 30 天沒使用才清除（`SANDBOX_TTL_HOURS`，預設 720）。

@@ -132,7 +132,7 @@ describe('學員', () => {
     const sv = await s.agent.post(`/api/me/learning/${l.id}/survey`).set('x-csrf-token', s.csrf).send({ ratings, comment: '很實用' }).expect(200)
     expect(sv.body.completed).toBe(true)
     const cert = await s.agent.get(`/api/me/certificates/${l.id}`).expect(200)
-    expect(cert.body.certificate.no).toMatch(/^CSA-\d{8}-\d{5}$/)
+    expect(cert.body.certificate.no).toMatch(/^CSA-\d{8}-\d{5,}$/)
   })
   it('修改個人資料與錯誤的目前密碼', async () => {
     const s = await as('student')

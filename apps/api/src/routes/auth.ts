@@ -10,9 +10,12 @@ import { conflict, HttpError, unauthorized } from '../lib/errors'
 import { clearSession, issueSession, requireAuth } from '../middleware/auth'
 import { issueCsrf } from '../middleware/csrf'
 import { loginLimiter, sandboxLimiter } from '../middleware/rateLimit'
-import { ensureSandbox, requireSandbox } from '../middleware/sandbox'
+import { ensureSandbox, requireSandbox, sandboxCookieMs } from '../middleware/sandbox'
+import { COOKIE, httpOnly } from '../lib/cookies'
+import { config } from '../config'
+import { clientIp } from '../lib/ip'
 import { body } from '../middleware/validate'
-import { BCRYPT_COST, resetSandbox } from '../services/sandbox'
+import { BCRYPT_COST, createSandbox, ownerSandbox, ownerUser, resetSandbox } from '../services/sandbox'
 
 export const MAX_FAILED = 5
 export const LOCK_MINUTES = 15
@@ -39,11 +42,25 @@ authRouter.get('/session', sandboxLimiter, ensureSandbox, async (req, res) => {
   // 瀏覽人次：每次開啟網站（載入一次）累加一次，全站共用的真實計數
   await exec(pool, "INSERT INTO counters (k, n) VALUES ('views', 1) ON DUPLICATE KEY UPDATE n = n + 1")
   const [v] = await q(pool, "SELECT n FROM counters WHERE k = 'views'")
-  res.json({ csrf, me, password: DEMO_PASSWORD, accounts: DEMO_ACCOUNTS, visits: Number(v?.n ?? 0) })
+  const owner = req.sandbox!.permanent
+  res.json({
+    csrf, me, visits: Number(v?.n ?? 0),
+    // 站長模式（正式資料）不提供示範帳號與密碼
+    password: owner ? '' : DEMO_PASSWORD, accounts: owner ? [] : DEMO_ACCOUNTS,
+    mode: owner ? 'owner' : 'demo', ownerLogin: !!config.ownerPassword, ownerEmail: config.ownerPassword ? config.OWNER_EMAIL : '',
+  })
 })
 
+/** 正式資料模式不開放示範用的註冊、忘記密碼流程（示範環境會直接顯示驗證／重設連結） */
+const notInOwnerMode = (req: Request) => {
+  if (req.sandbox?.permanent) throw new HttpError(403, '正式資料模式不開放這個功能，請改用示範帳號體驗', 'OWNER_MODE')
+}
+
 authRouter.post('/auth/login', loginLimiter, requireSandbox, async (req, res) => {
-  const { email, password, remember } = body(req, loginSchema)
+  const { email, password, remember, owner } = body(req, loginSchema)
+  // 站長登入：切到永久保存的正式資料；示範登入但目前在正式資料裡：換回一份新的示範資料
+  if (owner) req.sandbox = await ownerSandbox()
+  else if (req.sandbox!.permanent) req.sandbox = await createSandbox(clientIp(req))
   const [u] = await q(pool, 'SELECT * FROM users WHERE sandbox_id = ? AND email = ?', [req.sandbox!.id, email])
   const locked = u?.locked_until ? dt(u.locked_until) : null
   if (u && locked && locked.getTime() > Date.now()) throw new HttpError(423, `密碼錯誤次數過多，請 ${Math.ceil((locked.getTime() - Date.now()) / 60e3)} 分鐘後再試`, 'LOCKED')
@@ -66,16 +83,20 @@ authRouter.post('/auth/login', loginLimiter, requireSandbox, async (req, res) =>
   req.user = { id: u.id as number, email: u.email as string, name: u.name as string, verified: true, role: u.role as 'student' | 'admin' }
   if (u.role === 'admin') await log(req, '登入', u.name as string, '後台登入')
   issueSession(res, { id: u.id as number, token_version: u.token_version as number }, req.sandbox!.id, !!remember)
-  res.json({ me: toMe(u) })
+  res.cookie(COOKIE.sandbox, req.sandbox!.id, httpOnly(sandboxCookieMs(req.sandbox!.permanent)))
+  res.json({ me: toMe(u), mode: req.sandbox!.permanent ? 'owner' : 'demo' })
 })
 
-authRouter.post('/auth/logout', (_req, res) => {
+authRouter.post('/auth/logout', (req, res) => {
   clearSession(res)
+  // 離開正式資料：下次進站改回示範資料，共用電腦也不會留下站長的資料入口
+  if (req.sandbox?.permanent) res.clearCookie(COOKIE.sandbox, { path: '/' })
   res.json({ ok: true })
 })
 
 /** 註冊：示範環境不寄信，直接回傳驗證連結讓訪客點 */
 authRouter.post('/auth/register', loginLimiter, requireSandbox, async (req, res) => {
+  notInOwnerMode(req)
   const d = body(req, registerSchema)
   const [dup] = await q(pool, 'SELECT 1 FROM users WHERE sandbox_id = ? AND email = ?', [req.sandbox!.id, d.email])
   if (dup) throw conflict('這個信箱已經註冊過了，請直接登入', { email: '這個信箱已經註冊過了' })
@@ -95,6 +116,7 @@ authRouter.post('/auth/verify', requireSandbox, async (req, res) => {
 
 /** 忘記密碼：不論信箱是否存在都回一樣的訊息；示範環境另外附上重設連結 */
 authRouter.post('/auth/forgot', loginLimiter, requireSandbox, async (req, res) => {
+  notInOwnerMode(req)
   const { email } = body(req, forgotSchema)
   const [u] = await q(pool, 'SELECT id FROM users WHERE sandbox_id = ? AND email = ?', [req.sandbox!.id, email])
   let resetToken: string | null = null
@@ -106,6 +128,7 @@ authRouter.post('/auth/forgot', loginLimiter, requireSandbox, async (req, res) =
 })
 
 authRouter.post('/auth/reset', loginLimiter, requireSandbox, async (req, res) => {
+  notInOwnerMode(req)
   const d = body(req, resetSchema)
   const [u] = await q(pool, 'SELECT id, reset_expires FROM users WHERE sandbox_id = ? AND reset_token = ?', [req.sandbox!.id, d.token])
   if (!u || dt(u.reset_expires).getTime() < Date.now()) throw new HttpError(400, '重設連結無效或已過期，請重新申請', 'BAD_TOKEN')
@@ -118,6 +141,9 @@ authRouter.post('/auth/reset', loginLimiter, requireSandbox, async (req, res) =>
 authRouter.post('/auth/password', requireSandbox, requireAuth, async (req, res) => {
   const d = body(req, changePasswordSchema)
   const u = await userById(req)
+  if (req.sandbox!.permanent && (await ownerUser(req.sandbox!.id))?.id === u.id) {
+    throw new HttpError(400, '站長帳號的密碼以主機的環境變數 OWNER_PASSWORD 為準，請到主機設定修改', 'OWNER_PASSWORD')
+  }
   if (!(await bcrypt.compare(d.current, u.password_hash as string))) throw new HttpError(400, '目前密碼不正確', 'BAD_PASSWORD', { current: '目前密碼不正確' })
   await exec(pool, 'UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ?', [await bcrypt.hash(d.next, BCRYPT_COST), u.id])
   clearSession(res)

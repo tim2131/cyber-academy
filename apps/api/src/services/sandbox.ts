@@ -166,14 +166,21 @@ export function newsBody(title: string, summary: string, cat: string) {
   return `${summary}\n\n${title}的相關說明如下：本平台持續依據校園資安人才培育需求，規劃各類訓練與活動，協助學校建立可持續運作的資安能力。\n\n${extra[cat] ?? ''}`
 }
 
-export interface Sandbox { id: string; lastSeenAt: Date }
+export interface Sandbox { id: string; lastSeenAt: Date; permanent: boolean }
+
+const parseDt = (v: unknown) => new Date(String(v).replace(' ', 'T') + 'Z')
 
 export async function createSandbox(ip: string): Promise<Sandbox> {
-  const [{ n }] = await q<{ n: number }>(pool, 'SELECT COUNT(*) AS n FROM sandboxes')
-  if (Number(n) >= config.MAX_SANDBOXES) {
+  const count = async () => Number((await q<{ n: number }>(pool, 'SELECT COUNT(*) AS n FROM sandboxes WHERE permanent = 0'))[0].n)
+  if ((await count()) >= config.MAX_SANDBOXES) {
     await purgeExpired()
-    const [{ n: m }] = await q<{ n: number }>(pool, 'SELECT COUNT(*) AS n FROM sandboxes')
-    if (Number(m) >= config.MAX_SANDBOXES) throw new HttpError(503, '目前示範人數較多，請稍後再試', 'BUSY')
+    // 還是滿的：把最久沒用的訪客沙盒讓出來（站長的正式資料不會被動到），不讓新訪客看到「人數過多」
+    const over = (await count()) - config.MAX_SANDBOXES + 1
+    if (over > 0) {
+      const old = await q<{ id: string }>(pool, 'SELECT id FROM sandboxes WHERE permanent = 0 ORDER BY last_seen_at LIMIT ?', [Math.min(over, 50)])
+      if (old.length) await exec(pool, 'DELETE FROM sandboxes WHERE permanent = 0 AND id IN (?)', [old.map((r) => r.id)])
+      logger.info({ count: old.length }, '沙盒已滿，清出最久未使用的訪客沙盒')
+    }
   }
   const id = randomBytes(16).toString('base64url')
   const ipHash = createHash('sha256').update(ip + config.JWT_SECRET).digest('hex').slice(0, 16)
@@ -183,21 +190,66 @@ export async function createSandbox(ip: string): Promise<Sandbox> {
   })
   await exec(pool, "INSERT INTO counters (k, n) VALUES ('visits', 1) ON DUPLICATE KEY UPDATE n = n + 1")
   logger.info({ sbx: id.slice(0, 6) }, '建立訪客沙盒')
-  return { id, lastSeenAt: new Date() }
+  return { id, lastSeenAt: new Date(), permanent: false }
 }
 
 export async function findSandbox(id: string): Promise<Sandbox | null> {
-  const [r] = await q(pool, 'SELECT id, last_seen_at FROM sandboxes WHERE id = ?', [id])
+  const [r] = await q(pool, 'SELECT id, last_seen_at, permanent FROM sandboxes WHERE id = ?', [id])
   if (!r) return null
-  const last = new Date(String(r.last_seen_at).replace(' ', 'T') + 'Z')
-  if (Date.now() - last.getTime() > config.SANDBOX_TTL_HOURS * 3600e3) return null
-  return { id: r.id as string, lastSeenAt: last }
+  const last = parseDt(r.last_seen_at)
+  const permanent = !!Number(r.permanent)
+  if (!permanent && Date.now() - last.getTime() > config.SANDBOX_TTL_HOURS * 3600e3) return null
+  return { id: r.id as string, lastSeenAt: last, permanent }
 }
 
 export const touchSandbox = (id: string) => exec(pool, 'UPDATE sandboxes SET last_seen_at = ? WHERE id = ?', [new Date(), id])
 
-/** 重設示範資料：刪掉整個沙盒的資料重新寫入 */
+/**
+ * 站長的正式資料：第一次使用時以示範資料為底建立一份永久沙盒，
+ * 其他示範帳號一律改成隨機密碼（無法登入），管理者帳號改成站長；
+ * 之後每次都以環境變數的信箱與密碼為準同步。
+ */
+export async function ownerSandbox(): Promise<Sandbox> {
+  if (!config.ownerPassword) throw new HttpError(400, '這個網站沒有啟用站長登入', 'NO_OWNER')
+  let [r] = await q(pool, 'SELECT id, last_seen_at FROM sandboxes WHERE permanent = 1 ORDER BY created_at, id LIMIT 1')
+  if (!r) {
+    const id = randomBytes(16).toString('base64url')
+    await tx(async (conn) => {
+      await exec(conn, "INSERT INTO sandboxes (id, ip_hash, permanent) VALUES (?, 'owner', 1)", [id])
+      await seedSandbox(conn, id)
+      const users = await q<{ id: number; role: string }>(conn, 'SELECT id, role FROM users WHERE sandbox_id = ? ORDER BY id', [id])
+      const owner = users.find((u) => u.role === 'admin')!
+      const locked = await bcrypt.hash(randomBytes(24).toString('base64url'), 4)
+      await exec(conn, 'UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE sandbox_id = ? AND id <> ?', [locked, id, owner.id])
+      await exec(conn, "UPDATE users SET email = ?, name = '站長', password_hash = ?, status = 'active', verified = 1 WHERE id = ?", [config.OWNER_EMAIL, await bcrypt.hash(config.ownerPassword, BCRYPT_COST), owner.id])
+    })
+    logger.info('已建立站長的正式資料')
+    ;[r] = await q(pool, 'SELECT id, last_seen_at FROM sandboxes WHERE permanent = 1 ORDER BY created_at, id LIMIT 1')
+  }
+  const sbx = r.id as string
+  const owner = await ownerUser(sbx)
+  if (owner) {
+    if (owner.email !== config.OWNER_EMAIL) {
+      const [taken] = await q(pool, 'SELECT 1 FROM users WHERE sandbox_id = ? AND email = ? AND id <> ?', [sbx, config.OWNER_EMAIL, owner.id])
+      if (!taken) await exec(pool, 'UPDATE users SET email = ? WHERE id = ?', [config.OWNER_EMAIL, owner.id])
+    }
+    if (!(await bcrypt.compare(config.ownerPassword, owner.password_hash))) {
+      await exec(pool, 'UPDATE users SET password_hash = ?, token_version = token_version + 1, failed_attempts = 0, locked_until = NULL WHERE id = ?', [await bcrypt.hash(config.ownerPassword, BCRYPT_COST), owner.id])
+    }
+  }
+  return { id: sbx, lastSeenAt: parseDt(r.last_seen_at), permanent: true }
+}
+
+/** 永久沙盒裡的站長帳號（最早建立的管理者） */
+export async function ownerUser(sbx: string) {
+  const [u] = await q<{ id: number; email: string; password_hash: string }>(pool, "SELECT id, email, password_hash FROM users WHERE sandbox_id = ? AND role = 'admin' ORDER BY id LIMIT 1", [sbx])
+  return u ?? null
+}
+
+/** 重設示範資料：刪掉整個沙盒的資料重新寫入（站長的正式資料不能重設） */
 export async function resetSandbox(id: string) {
+  const [r] = await q(pool, 'SELECT permanent FROM sandboxes WHERE id = ?', [id])
+  if (r && Number(r.permanent)) throw new HttpError(403, '正式資料不能重設', 'FORBIDDEN')
   await tx(async (conn) => {
     for (const t of ['enrollments', 'courses', 'teachers', 'news', 'faqs', 'messages', 'admin_logs', 'users']) await exec(conn, `DELETE FROM ${t} WHERE sandbox_id = ?`, [id])
     await seedSandbox(conn, id)
@@ -206,7 +258,7 @@ export async function resetSandbox(id: string) {
 
 export async function purgeExpired() {
   const before = new Date(Date.now() - config.SANDBOX_TTL_HOURS * 3600e3)
-  const res = await exec(pool, 'DELETE FROM sandboxes WHERE last_seen_at < ?', [before])
+  const res = await exec(pool, 'DELETE FROM sandboxes WHERE permanent = 0 AND last_seen_at < ?', [before])
   if (res.affectedRows) logger.info({ count: res.affectedRows }, '已清除過期沙盒')
   return res.affectedRows
 }

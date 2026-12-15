@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { ORG_TYPES, registerSchema, forgotSchema, resetSchema, type Role } from '@cta/shared'
 import { api, ApiError } from '../../lib/api'
 import { useTitle } from '../../lib/hooks'
-import { useSession, homeOf, type Me } from '../../lib/session'
+import { useSession, homeOf, type Me, type Mode } from '../../lib/session'
 import { I, Field, PwInput, PwMeter, useToast } from '../../components/ui'
 import { SecTitle } from '../../components/layout'
 
@@ -22,26 +22,33 @@ function Shell({ children, zh, en }: { children: ReactNode; zh: string; en: stri
 }
 const issues = (e: { issues: { path: PropertyKey[]; message: string }[] }) => { const m: Record<string, string> = {}; for (const i of e.issues) m[String(i.path[0])] ??= i.message; return m }
 
+type Pick = Role | 'owner'
 export function Login() {
   useTitle('會員登入')
-  const { accounts, password, setMe, me, ready } = useSession()
+  const { accounts, password, setMe, me, ready, mode, ownerLogin, ownerEmail, refresh } = useSession()
   const nav = useNavigate()
   const [sp] = useSearchParams()
   const next = sp.get('next')
-  const [role, setRole] = useState<Role>((sp.get('role') as Role) || 'student')
-  const acc = accounts.find((a) => a.role === role)
+  const [role, setRole] = useState<Pick>(() => { const r = sp.get('role'); return r === 'admin' || r === 'student' || (r === 'owner' && ownerLogin) ? r : mode === 'owner' && ownerLogin ? 'owner' : 'student' })
+  const owner = role === 'owner'
+  const acc = owner ? undefined : accounts.find((a) => a.role === role)
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
-  useEffect(() => { if (acc) { setEmail(acc.email); setPw(password); setErr('') } }, [acc, password])
+  const [remember, setRemember] = useState(true)
+  useEffect(() => {
+    // 示範帳號預先填好帳密；站長登入只帶入信箱，密碼由站長自己輸入
+    if (owner) { setEmail(ownerEmail); setPw(''); setErr('') } else if (acc) { setEmail(acc.email); setPw(password); setErr('') }
+  }, [acc, password, owner, ownerEmail])
   useEffect(() => { if (ready && me) nav(next && next.startsWith(homeOf(me.role)) ? next : homeOf(me.role), { replace: true }) }, [ready, me]) // eslint-disable-line react-hooks/exhaustive-deps
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!email || !pw) { setErr('請輸入帳號與密碼'); return }
     setBusy(true); setErr('')
     try {
-      const r = await api.post<{ me: Me }>('/auth/login', { email, password: pw })
+      const r = await api.post<{ me: Me; mode: Mode }>('/auth/login', { email, password: pw, remember, ...(owner ? { owner: true } : {}) })
+      if (r.mode !== mode) await refresh() // 在示範資料與正式資料之間切換
       setMe(r.me)
       nav(next && (next.startsWith(homeOf(r.me.role)) || next.startsWith('/courses')) ? next : homeOf(r.me.role), { replace: true })
     } catch (er) {
@@ -49,29 +56,37 @@ export function Login() {
       setErr(er instanceof ApiError ? er.message : '登入失敗')
     } finally { setBusy(false) }
   }
+  const picks: { role: Pick; label: string; name: string; icon: string }[] = [
+    ...(accounts.length ? accounts : [{ role: 'student' as Role, label: '學員', name: '' }, { role: 'admin' as Role, label: '管理者', name: '' }]).map((a) => ({ role: a.role, label: a.label, name: a.name || '…', icon: a.role === 'admin' ? 'user-gear' : 'user-graduate' })),
+    ...(ownerLogin ? [{ role: 'owner' as Pick, label: '站長', name: '正式資料', icon: 'user-shield' }] : []),
+  ]
   return (
     <Shell zh="會員登入" en="Member Login">
-      <p className="text-secondary text-center mb-4">示範網站已預先填好帳密，選擇身分後直接按「登入」。</p>
-      <div className="role-pick mb-4" role="radiogroup" aria-label="選擇身分">
-        {(accounts.length ? accounts : [{ role: 'student' as Role, label: '學員', name: '' }, { role: 'admin' as Role, label: '管理者', name: '' }]).map((a) => (
+      <p className="text-secondary text-center mb-4">{owner ? '站長登入後進入正式資料，所有修改都會永久保存。' : '示範網站已預先填好帳密，選擇身分後直接按「登入」。'}</p>
+      <div className={`role-pick mb-4${picks.length > 2 ? ' is-3' : ''}`} role="radiogroup" aria-label="選擇身分">
+        {picks.map((a) => (
           <button key={a.role} type="button" role="radio" aria-checked={role === a.role} className={role === a.role ? 'on' : ''} onClick={() => setRole(a.role)}>
-            <span className="ic"><I n={a.role === 'admin' ? 'user-gear' : 'user-graduate'} /></span>
-            <span className="min-w-0"><b>{a.label}</b><small className="text-truncate d-block">{a.name || '…'}</small></span>
+            <span className="ic"><I n={a.icon} /></span>
+            <span className="min-w-0"><b>{a.label}</b><small className="text-truncate d-block">{a.name}</small></span>
           </button>
         ))}
       </div>
-      <AnimatePresence mode="wait">{acc && <motion.div key={role} className="small text-secondary mb-3 p-3 rounded-3 bg-teal-soft" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}><I n="circle-info" className="text-teal me-1" />{acc.hint}</motion.div>}</AnimatePresence>
+      <AnimatePresence mode="wait">
+        {(acc || owner) && <motion.div key={role} className="small text-secondary mb-3 p-3 rounded-3 bg-teal-soft" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+          <I n={owner ? 'shield-halved' : 'circle-info'} className="text-teal me-1" />{owner ? '正式資料與訪客的示範資料完全分開，不會被自動清除。' : acc!.hint}
+        </motion.div>}
+      </AnimatePresence>
       <form onSubmit={submit} noValidate>
         <Field label="電子信箱"><input className="form-control" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" /></Field>
         <Field label="密碼"><PwInput value={pw} onChange={setPw} /></Field>
         <div className="d-flex justify-content-between align-items-center mb-3 small">
-          <div className="form-check mb-0"><input className="form-check-input" type="checkbox" id="rm" defaultChecked /><label className="form-check-label" htmlFor="rm">保持登入</label></div>
-          <Link to="/forgot">忘記密碼？</Link>
+          <div className="form-check mb-0"><input className="form-check-input" type="checkbox" id="rm" checked={remember} onChange={(e) => setRemember(e.target.checked)} /><label className="form-check-label" htmlFor="rm">保持登入</label></div>
+          {!owner && <Link to="/forgot">忘記密碼？</Link>}
         </div>
         {err && <div className="alert alert-danger py-2 small">{err}</div>}
-        <button className="btn btn-primary btn-lg w-100" disabled={busy}>{busy ? <span className="spinner-border spinner-border-sm" /> : <I n="right-to-bracket" />}以{acc?.label ?? ''}身分登入</button>
+        <button className="btn btn-primary btn-lg w-100" disabled={busy}>{busy ? <span className="spinner-border spinner-border-sm" /> : <I n="right-to-bracket" />}以{owner ? '站長' : acc?.label ?? ''}身分登入</button>
       </form>
-      <p className="text-center text-secondary small mt-4 mb-0">還沒有帳號？<Link to="/register" className="fw-semibold">免費註冊</Link></p>
+      {!owner && <p className="text-center text-secondary small mt-4 mb-0">還沒有帳號？<Link to="/register" className="fw-semibold">免費註冊</Link></p>}
     </Shell>
   )
 }

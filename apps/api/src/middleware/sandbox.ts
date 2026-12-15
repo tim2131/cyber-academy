@@ -6,6 +6,9 @@ import { clientIp } from '../lib/ip'
 import { createSandbox, findSandbox, touchSandbox } from '../services/sandbox'
 
 const TTL = () => config.SANDBOX_TTL_HOURS * 3600e3
+/** 站長的正式資料沙盒 cookie 保留 400 天（瀏覽器上限） */
+export const OWNER_COOKIE_MS = 400 * 86400e3
+export const sandboxCookieMs = (permanent: boolean) => (permanent ? OWNER_COOKIE_MS : TTL())
 const SBX_RE = /^[A-Za-z0-9_-]{22}$/
 
 /** 只讀取既有沙盒，不建立（大部分 API 用這個） */
@@ -28,7 +31,7 @@ export async function ensureSandbox(req: Request, res: Response, next: NextFunct
     req.sandbox = await createSandbox(clientIp(req))
     res.locals.sandboxCreated = true
   }
-  res.cookie(COOKIE.sandbox, req.sandbox.id, httpOnly(TTL()))
+  res.cookie(COOKIE.sandbox, req.sandbox.id, httpOnly(sandboxCookieMs(req.sandbox.permanent)))
   next()
 }
 

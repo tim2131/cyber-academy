@@ -479,6 +479,11 @@ a.kpi:hover { transform: translateY(-3px); box-shadow: $box-shadow; }
 .role-pick button.on .ic { background: var(--teal); color: #fff; }
 .role-pick b { display: block; font-size: .95rem; color: var(--ink); }
 .role-pick small { display: block; font-size: .75rem; color: var(--muted); }
+.role-pick.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.role-pick.is-3 button { gap: .6rem; padding: .8rem .75rem; }
+@media (max-width: 520px) {
+  .role-pick.is-3 button { flex-direction: column; text-align: center; gap: .45rem; padding: .8rem .4rem; }
+}
 .pw-meter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: .45rem; }
 .pw-meter i { height: 4px; border-radius: 4px; background: #E3EBEF; transition: background .3s; }
 .ok-card { text-align: center; padding: 2.5rem 1.5rem; }
@@ -1023,3 +1028,6 @@ body { background: #fff; color: #212529; }
 .page-sub .a-desc { margin: .45rem 0 0; color: var(--muted); font-size: .9rem; max-width: 46rem; }
 /* 內容區底部留白：回到頂端按鈕停在最下方時不會蓋到最後一列 */
 .dash > .min-w-0 { padding-bottom: 6rem; }
+
+/* 站長模式（正式資料）提示 */
+.owner-tag { display: block; margin-top: .35rem; font-size: .75rem; font-weight: 600; color: var(--coral); }
