@@ -216,6 +216,13 @@ async function prep(p) {
         return out
       }, [id, hk])
       const all = links.out.concat(more)
+      // 回到頂端按鈕：捲動後才會出現，整頁擷取時看不到；先捲一下把它的樣子複製下來，等一下放回內容結尾右下方（跟原稿位置一樣）
+      let toTop = null
+      if (!modal && dv !== 'p') {
+        await p.evaluate(() => window.scrollTo(0, 400)); await p.waitForTimeout(700)
+        toTop = await p.evaluate(() => { const t = document.querySelector('.to-top'); return t ? t.outerHTML : null })
+        await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300)
+      }
       // 整頁擷取：一般頁面把視窗拉到整頁高度；彈窗畫面維持一個螢幕高
       if (!modal) {
         const H = await p.evaluate(() => Math.ceil(document.documentElement.scrollHeight))
@@ -223,6 +230,13 @@ async function prep(p) {
         await p.waitForTimeout(300)
       } else await p.addStyleTag({ content: `#root{height:${D.h}px;overflow:hidden}` })
       await p.evaluate(() => { document.querySelectorAll('.toast-wrap, .toasts, .to-top').forEach((e) => e.remove()) })
+      if (toTop) await p.evaluate((html) => {
+        const root = document.querySelector('#root'), ft = document.querySelector('.site-ft')
+        if (!ft) return
+        const box = document.createElement('div'); box.innerHTML = html; const b = box.firstElementChild
+        b.removeAttribute('style'); b.style.cssText = `position:absolute;right:1.25rem;top:${Math.round(ft.getBoundingClientRect().top + scrollY - 48 - 20)}px;opacity:1;transform:none`
+        root.style.position = 'relative'; root.appendChild(b)
+      }, toTop)
       await p.addScriptTag({ content: LIB })
       const root = await p.evaluate(() => window.__X.grab(document.querySelector('#root')))
       root.n = '畫面'

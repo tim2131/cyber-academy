@@ -205,13 +205,11 @@ export function StudentLayout() {
   return (
     <><Header />
       <main className="dash-wrap">
-        <div className="container-xl dash-box">
-          <div className="dash">
-            <aside className="dash-side" aria-label="學員選單">
-              <SideLinks items={MY} />
-            </aside>
-            <div className="min-w-0"><Page><Outlet /></Page></div>
-          </div>
+        <div className="dash">
+          <aside className="dash-side" aria-label="學員選單">
+            <SideLinks items={MY} />
+          </aside>
+          <div className="min-w-0"><Page><Outlet /></Page></div>
         </div>
       </main>
       <Footer /><ToTop />
@@ -235,15 +233,14 @@ export function AdminLayout() {
   return (
     <><Header />
       <main className="dash-wrap admin-wrap">
-        <div className="container-xl dash-box">
         <div className="dash admin-dash">
           <aside className="admin-side" aria-label="後台選單">
             <div className="admin-side-in">
               {me && <div className="who"><span className="avatar">{initial(me.name)}</span><span className="min-w-0"><b>{me.name}</b><small>管理後台</small></span></div>}
               {ADM.map((g) => <div key={g.g}><div className="grp-lb">{g.g}</div><SideLinks items={g.items} /></div>)}
               <div className="side-foot">
-                <Link to="/" className="side-link"><I n="arrow-up-right-from-square" />回到前台網站</Link>
-                <button className="side-link w-100 border-0 bg-transparent" onClick={async () => { await logout(); nav('/login') }}><I n="right-from-bracket" />登出</button>
+                <Link to="/" className="side-link"><I n="arrow-up-right-from-square" /><span className="lb">回到前台網站</span></Link>
+                <button className="side-link w-100 border-0 bg-transparent text-start" onClick={async () => { await logout(); nav('/login') }}><I n="right-from-bracket" /><span className="lb">登出</span></button>
               </div>
             </div>
           </aside>
@@ -251,7 +248,6 @@ export function AdminLayout() {
             <nav className="admin-crumb" aria-label="麵包屑"><Link to="/admin">管理後台</Link><I n="chevron-right" className="small" /><b>{title}</b></nav>
             <Page><Outlet /></Page>
           </div>
-        </div>
         </div>
       </main>
       <Footer /><ToTop />

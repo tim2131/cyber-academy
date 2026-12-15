@@ -43,7 +43,7 @@ function Home() {
       <div className="row g-4 mb-4">
         <div className="col-xl-8"><div className="panel h-100">
           <div className="panel-hd"><h2><I n="chart-column" />近 14 天報名數</h2><span className="small text-secondary">合計 <b className="num text-ink">{data?.trend.reduce((a, b) => a + b.n, 0) ?? '–'}</b> 筆</span></div>
-          {data ? <div className="bars" style={{ height: 200 }}>{data.trend.map((t, i) => <div key={t.date} className={`b${t.n ? '' : ' zero'}`} title={`${md(t.date)}：${t.n} 筆`}>{t.n > 0 && <em>{t.n}</em>}<motion.i initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ delay: i * 0.03, duration: 0.6, ease: [0.22, 1, 0.36, 1] }} style={{ height: `${(t.n / max) * 100}%` }} /><span>{i % 2 === 0 || i === data.trend.length - 1 ? md(t.date) : ''}</span></div>)}</div> : <Skel h={200} />}
+          {data ? <div className="bars" style={{ height: 200 }}>{data.trend.map((t, i) => <div key={t.date} className={`b${t.n ? '' : ' zero'}`} title={`${md(t.date)}：${t.n} 筆`}>{t.n > 0 && <em>{t.n}</em>}<motion.i initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ delay: i * 0.03, duration: 0.6, ease: [0.22, 1, 0.36, 1] }} style={{ height: `${(t.n / max) * 100}%` }} /><span>{(data.trend.length - 1 - i) % 2 === 0 ? md(t.date) : ''}</span></div>)}</div> : <Skel h={200} />}
         </div></div>
         <div className="col-xl-4"><div className="panel h-100">
           <div className="panel-hd"><h2><I n="graduation-cap" />學習成效</h2></div>

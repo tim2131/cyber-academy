@@ -83,7 +83,7 @@ export function Plan() {
             {STAGES.map((s, i) => (
               <div key={s.t} className="col-lg-4">
                 <Reveal delay={i * 0.12} className="panel h-100 position-relative overflow-hidden">
-                  <div className="position-absolute end-0 top-0 num" style={{ fontSize: '6rem', lineHeight: 1, color: 'rgba(15,127,125,.07)', fontWeight: 700, padding: '0 1rem' }}>0{i + 1}</div>
+                  <div className="position-absolute end-0 top-0 num" aria-hidden="true" style={{ pointerEvents: 'none', zIndex: 0, fontSize: '6rem', lineHeight: 1, color: 'rgba(15,127,125,.07)', fontWeight: 700, padding: '0 1rem' }}>0{i + 1}</div>
                   <div className="eyebrow">{s.en}</div>
                   <h2 className="h3 mt-1">{s.t}階段</h2>
                   <p className="text-secondary">{s.d}</p>
