@@ -240,13 +240,16 @@ async function prep(p) {
         }
       } else await p.addStyleTag({ content: `#root{height:${D.h}px;overflow:hidden}` })
       await p.evaluate(() => { document.querySelectorAll('.toast-wrap, .toasts, .to-top').forEach((e) => e.remove()) })
-      if (toTop) await p.evaluate((html) => {
+      if (toTop) await p.evaluate(([html, arrow]) => {
         const root = document.querySelector('#root'), ft = document.querySelector('.site-ft')
         if (!ft) return
         const box = document.createElement('div'); box.innerHTML = html; const b = box.firstElementChild
+        // 按鈕是捲動後才出現的，圖示還是字型圖示：換成箭頭 SVG（和其他圖示一樣），Figma 裡才看得到
+        const ic = b.querySelector('i'); if (ic && arrow) { const t = document.createElement('template'); t.innerHTML = arrow.trim(); const svg = t.content.firstElementChild; svg.removeAttribute('class'); svg.setAttribute('width', '15'); svg.setAttribute('height', '20'); svg.style.cssText = 'display:block;width:15px;height:20px;fill:currentColor'; ic.replaceWith(svg) }
         b.removeAttribute('style'); b.style.cssText = `position:absolute;right:1.25rem;top:${Math.round(ft.getBoundingClientRect().top + scrollY - 48 - 20)}px;opacity:1;transform:none`
         root.style.position = 'relative'; root.appendChild(b)
-      }, toTop)
+        b.querySelector('svg')?.setAttribute('fill', getComputedStyle(b).color)
+      }, [toTop, faSvg('solid', 'arrow-up')])
       await p.addScriptTag({ content: LIB })
       const root = await p.evaluate(() => window.__X.grab(document.querySelector('#root')))
       root.n = '畫面'
