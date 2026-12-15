@@ -183,7 +183,8 @@ export function Forgot() {
       <motion.div className="panel p-4 p-md-5" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
         <div className="ic-top d-grid mb-3" style={{ width: 56, height: 56, borderRadius: 16, placeItems: 'center', background: 'var(--teal-soft)', color: 'var(--teal)', fontSize: '1.4rem' }}><I n="key" /></div>
         <h1 className="h3">忘記密碼</h1>
-        <p className="text-secondary">輸入註冊時的電子信箱，我們會寄送重設密碼的連結。可以試試 <button type="button" className="btn btn-link p-0 align-baseline" onClick={() => { setEmail('student@example.com'); setErr('') }}>student@example.com</button></p>
+        <p className="text-secondary mb-2">輸入註冊時的電子信箱，我們會寄送重設密碼的連結。</p>
+        <div className="d-flex flex-wrap align-items-baseline gap-1 small text-secondary mb-3"><span>示範帳號（點一下自動填入）：</span><button type="button" className="btn btn-link btn-sm p-0" onClick={() => { setEmail('student@example.com'); setErr('') }}>student@example.com</button></div>
         <form onSubmit={submit} noValidate>
           <Field label="電子信箱" error={err}><input className={`form-control form-control-lg${err ? ' is-invalid' : ''}`} type="email" value={email} onChange={(e) => { setEmail(e.target.value); setErr('') }} autoComplete="email" /></Field>
           <button className="btn btn-primary btn-lg w-100" disabled={busy}>{busy && <span className="spinner-border spinner-border-sm" />}寄送重設連結</button>

@@ -98,6 +98,8 @@ async function prep(p) {
       svg.setAttribute('width', w.toFixed(2)); svg.setAttribute('height', h.toFixed(2))
       svg.setAttribute('aria-hidden', 'true')
       svg.style.cssText = `display:block;fill:${cs.color};width:${w.toFixed(2)}px;height:${h.toFixed(2)}px;overflow:visible`
+      // 圖示本身就是一個格子（例如側欄的圖示格：flex 置中、固定寬度、有格線）：保留格子的排版，只把圖示放進去
+      if (/flex|grid/.test(cs.display)) { el.textContent = ''; el.appendChild(svg); return }
       el.style.display = cs.display === 'none' ? 'none' : (cs.position === 'absolute' || cs.position === 'fixed' ? 'block' : 'inline-block')
       el.style.width = w.toFixed(2) + 'px'; el.style.height = h.toFixed(2) + 'px'; el.style.lineHeight = '0'
       if (cs.position === 'static') el.style.verticalAlign = '-0.125em'
@@ -218,7 +220,7 @@ async function prep(p) {
       const all = links.out.concat(more)
       // 回到頂端按鈕：捲動後才會出現，整頁擷取時看不到；先捲一下把它的樣子複製下來，等一下放回內容結尾右下方（跟原稿位置一樣）
       let toTop = null
-      if (!modal && dv !== 'p') {
+      if (!modal) {
         await p.evaluate(() => window.scrollTo(0, 400)); await p.waitForTimeout(700)
         toTop = await p.evaluate(() => { const t = document.querySelector('.to-top'); return t ? t.outerHTML : null })
         await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300)
