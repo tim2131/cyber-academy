@@ -227,9 +227,17 @@ async function prep(p) {
       }
       // 整頁擷取：一般頁面把視窗拉到整頁高度；彈窗畫面維持一個螢幕高
       if (!modal) {
-        const H = await p.evaluate(() => Math.ceil(document.documentElement.scrollHeight))
-        await p.setViewportSize({ width: D.w, height: Math.max(D.h, H) })
-        await p.waitForTimeout(300)
+        // 「至少一個螢幕高」的設定（100vh）會跟著視窗變高：先換成目前的螢幕高度再量
+        await p.evaluate((vh) => { const st = document.createElement('style'); st.textContent = `.dash,.admin-dash{min-height:calc(${vh}px - var(--hd))!important}body{min-height:${vh}px!important}`; document.head.appendChild(st) }, D.h)
+        // 視窗拉高後版面可能再變（例如底部頁籤、頁尾留白），量到高度不再變為止，固定在底部的元素才會在真正的頁面最下方
+        let H = await p.evaluate(() => Math.ceil(document.documentElement.scrollHeight))
+        for (let k = 0; k < 4; k++) {
+          await p.setViewportSize({ width: D.w, height: Math.max(D.h, H) })
+          await p.waitForTimeout(350)
+          const H2 = await p.evaluate(() => Math.ceil(document.documentElement.scrollHeight))
+          if (Math.abs(H2 - Math.max(D.h, H)) <= 1) break
+          H = H2
+        }
       } else await p.addStyleTag({ content: `#root{height:${D.h}px;overflow:hidden}` })
       await p.evaluate(() => { document.querySelectorAll('.toast-wrap, .toasts, .to-top').forEach((e) => e.remove()) })
       if (toTop) await p.evaluate((html) => {
