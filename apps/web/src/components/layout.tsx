@@ -240,7 +240,7 @@ export function AdminLayout() {
               {ADM.map((g) => <div key={g.g}><div className="grp-lb">{g.g}</div><SideLinks items={g.items} /></div>)}
               <div className="side-foot">
                 <Link to="/" className="side-link"><I n="arrow-up-right-from-square" /><span className="lb">回到前台網站</span></Link>
-                <button className="side-link w-100 border-0 bg-transparent text-start" onClick={async () => { await logout(); nav('/login') }}><I n="right-from-bracket" /><span className="lb">登出</span></button>
+                <button type="button" className="side-link side-btn" onClick={async () => { await logout(); nav('/login') }}><I n="right-from-bracket" /><span className="lb">登出</span></button>
               </div>
             </div>
           </aside>

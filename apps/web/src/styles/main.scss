@@ -1018,3 +1018,5 @@ body { background: #fff; color: #212529; }
   .dash-side .side-link { border-bottom: 0; border-right: 1px solid #CCCCCC; white-space: nowrap; min-height: 46px; }
   .dash-side .side-link > i { width: 44px; }
 }
+/* 側欄裡的按鈕（登出）：外觀和連結完全一樣，保留底部格線 */
+.side-link.side-btn { width: 100%; margin: 0; background: transparent; border: 0; border-bottom: 1px solid #CCCCCC; text-align: left; font-family: inherit; cursor: pointer; }
