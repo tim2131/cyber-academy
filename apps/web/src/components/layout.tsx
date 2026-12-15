@@ -226,8 +226,6 @@ const ADM: { g: string; items: { to: string; icon: string; t: string; end?: bool
 const MTAB = [['/admin', 'gauge-high', '總覽'], ['/admin/enrollments', 'clipboard-check', '審核'], ['/admin/courses', 'book', '課程'], ['/admin/students', 'users', '學員'], ['/admin/more', 'ellipsis', '更多']]
 /** 後台：和學員專區同一套外框（網站頁首＋左側選單＋頁尾），整頁只有一條捲軸 */
 export function AdminLayout() {
-  const { pathname } = useLocation()
-  const title = ADM.flatMap((g) => g.items).filter((x) => x.end ? pathname === x.to : pathname.startsWith(x.to)).sort((a, b) => b.to.length - a.to.length)[0]?.t ?? (pathname === '/admin/more' ? '更多功能' : '管理後台')
   return (
     <><Header />
       <main className="dash-wrap admin-wrap">
@@ -236,7 +234,6 @@ export function AdminLayout() {
             <div className="admin-side-in"><SideLinks items={ADM.flatMap((g) => g.items)} /></div>
           </aside>
           <div className="min-w-0 admin-main">
-            <nav className="admin-crumb" aria-label="麵包屑"><Link to="/admin">管理後台</Link><I n="chevron-right" className="small" /><b>{title}</b></nav>
             <Page><Outlet /></Page>
           </div>
         </div>

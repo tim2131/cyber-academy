@@ -110,7 +110,7 @@ export function CourseEdit() {
   return (
     <>
       <Link to="/admin/courses" className="small d-inline-block mb-2"><I n="arrow-left" className="me-1" />課程列表</Link>
-      <AHead title={isNew ? '新增課程' : f.title || '編輯課程'} desc={isNew ? '先存成草稿，確認內容後再開放報名。' : `${det.data?.course.code}・最後更新 ${det.data?.course.updatedAt ? dt(det.data.course.updatedAt) : '—'}`}>
+      <AHead title={isNew ? '新增課程' : f.title || '編輯課程'} en={isNew ? 'New Course' : 'Edit Course'} parent={['課程管理', '/admin/courses']} desc={isNew ? '先存成草稿，確認內容後再開放報名。' : `${det.data?.course.code}・最後更新 ${det.data?.course.updatedAt ? dt(det.data.course.updatedAt) : '—'}`}>
         {!isNew && <Link to={`/courses/${id}`} target="_blank" className="btn btn-light"><I n="arrow-up-right-from-square" />前台預覽</Link>}
         {tab !== 'quiz' && tab !== 'stats' && <><button className="btn btn-light" onClick={() => save('draft')} disabled={busy}><I n="floppy-disk" />存成草稿</button><button className="btn btn-primary" onClick={() => save(f.status === 'draft' ? 'published' : f.status)} disabled={busy}>{busy ? <span className="spinner-border spinner-border-sm" /> : <I n="paper-plane" />}{f.status === 'draft' ? '儲存並開放報名' : '儲存變更'}</button></>}
       </AHead>

@@ -520,7 +520,7 @@ a.kpi:hover { transform: translateY(-3px); box-shadow: $box-shadow; }
 
 /* 後台 */
 /* 後台：網站頁首＋深灰藍側欄＋內容＋頁尾；整頁只有一條捲軸（側欄不自己捲動） */
-.dash-wrap.admin-wrap { background: #F3F7F8; }
+.dash-wrap.admin-wrap { background: #fff; }
 .admin-dash { grid-template-columns: 252px minmax(0, 1fr); min-height: calc(100vh - var(--hd)); padding: 0 !important; gap: 0 !important; background: transparent !important; }
 .admin-side { background: linear-gradient(180deg, #061722, $ink); color: rgba(255, 255, 255, .75); }
 .admin-side-in { padding: 1rem .85rem 1.5rem; display: flex; flex-direction: column; gap: .2rem; }
@@ -537,7 +537,7 @@ a.kpi:hover { transform: translateY(-3px); box-shadow: $box-shadow; }
 .admin-side .side-link.active i { color: $teal-bright; }
 .admin-side .side-link .bar { left: -1rem; background: $teal-bright; }
 .admin-side .side-foot { margin-top: 1.25rem; padding-top: .75rem; border-top: 1px solid rgba(255, 255, 255, .1); }
-.admin-main { padding: 1.25rem clamp(1rem, 2.5vw, 2rem) 3rem; background: #F3F7F8; }
+.admin-main { background: #fff; }
 .admin-crumb { display: flex; align-items: center; gap: .5rem; font-size: .88rem; color: var(--muted); min-width: 0; margin-bottom: 1rem; }
 .admin-crumb a { color: var(--muted); }
 .admin-crumb b { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -545,7 +545,6 @@ a.kpi:hover { transform: translateY(-3px); box-shadow: $box-shadow; }
 @include media-breakpoint-down(lg) {
   .admin-dash { grid-template-columns: 1fr; min-height: 0; }
   .admin-side { display: none; }
-  .admin-main { padding: 1rem 1rem 2rem; }
   .admin-wrap ~ .site-ft { padding-bottom: calc(58px + env(safe-area-inset-bottom, 0px)); }
   .admin-wrap ~ .to-top { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
   .admin-mtab { display: grid; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1040; grid-template-columns: repeat(5, 1fr); background: $ink; padding-bottom: env(safe-area-inset-bottom, 0); }
@@ -1020,3 +1019,7 @@ body { background: #fff; color: #212529; }
 }
 /* 側欄裡的按鈕（登出）：外觀和連結完全一樣，保留底部格線 */
 .side-link.side-btn { width: 100%; margin: 0; background: transparent; border: 0; border-bottom: 1px solid #CCCCCC; text-align: left; font-family: inherit; cursor: pointer; }
+/* 後台頁面說明文字（麵包屑下方） */
+.page-sub .a-desc { margin: .45rem 0 0; color: var(--muted); font-size: .9rem; max-width: 46rem; }
+/* 內容區底部留白：回到頂端按鈕停在最下方時不會蓋到最後一列 */
+.dash > .min-w-0 { padding-bottom: 6rem; }

@@ -1,10 +1,27 @@
 // 後台共用：頁首、表格外框、批次列
 import type { ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { I, Skel, Empty, ErrorBox } from '../../components/ui'
+import { SecTitle } from '../../components/layout'
 
-export const AHead = ({ title, desc, children }: { title: string; desc?: string; children?: ReactNode }) => (
-  <div className="page-title"><div><h1>{title}</h1>{desc && <p>{desc}</p>}</div>{children && <div className="d-flex flex-wrap gap-2">{children}</div>}</div>
-)
+/** 後台頁面標題：和學員專區、原稿一樣——上方白色標題列（中文珊瑚紅＋英文），下面是返回、麵包屑與操作按鈕 */
+const EN: Record<string, string> = { 營運總覽: 'Dashboard', 報名審核: 'Enrollment Review', 課程管理: 'Course Management', 新增課程: 'New Course', 編輯課程: 'Edit Course', 學員管理: 'Students', 學員資料: 'Student Profile', 最新消息: 'News', 常見問題: 'FAQ', 聯絡訊息: 'Messages', 操作紀錄: 'Activity Log', 更多功能: 'More' }
+export function AHead({ title, desc, children, en, parent }: { title: string; desc?: string; children?: ReactNode; en?: string; parent?: [string, string] }) {
+  const nav = useNavigate()
+  return (
+    <>
+      <div className="my-title"><SecTitle zh={title} en={en ?? EN[title]} /></div>
+      <div className="page-sub">
+        <div className="min-w-0">
+          <button type="button" className="back" onClick={() => (window.history.length > 1 ? nav(-1) : nav('/admin'))}><I n="arrow-left" />返回</button>
+          <div className="crumbs-l"><Link to="/">首頁</Link><I n="chevron-right" className="small mx-1" /><Link to="/admin">管理後台</Link>{parent && <><I n="chevron-right" className="small mx-1" /><Link to={parent[1]}>{parent[0]}</Link></>}<I n="chevron-right" className="small mx-1" /><span className="cur">{title}</span></div>
+          {desc && <p className="a-desc">{desc}</p>}
+        </div>
+        {children && <div className="tools">{children}</div>}
+      </div>
+    </>
+  )
+}
 
 export function TableBox({ loading, error, empty, onRetry, onClear, children, emptyIcon = 'inbox', emptyText }: { loading: boolean; error: string; empty: boolean; onRetry: () => void; onClear?: () => void; children: ReactNode; emptyIcon?: string; emptyText?: string }) {
   if (error) return <ErrorBox msg={error} onRetry={onRetry} />
