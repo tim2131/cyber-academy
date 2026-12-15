@@ -9,6 +9,7 @@ import { ymd, dt, ago, md, initial, range } from '../../lib/format'
 import { I, Pager, SearchBox, FSelect, SegTabs, Found, Skel, Empty, ErrorBox, Reveal, CountUp, Fill, Ring, StatusBadge, Confirm, Modal, useToast } from '../../components/ui'
 import { MODE_ICON } from '../../components/course'
 import { ADMIN_MENU } from '../../components/layout'
+import { useSession } from '../../lib/session'
 import { AHead, TableBox, Badge } from './common'
 import { CourseList, CourseEdit, NewsAdmin, FaqAdmin, Messages } from './Content'
 
@@ -316,13 +317,15 @@ function Logs() {
 /* ---------------------------------------------------------------- 手機「更多」 */
 function More() {
   useTitle('更多功能')
+  const { logout } = useSession()
+  const nav = useNavigate()
   return (
     <>
       <AHead title="更多功能" />
       {ADMIN_MENU.map((g) => (
         <div key={g.g} className="mb-4"><div className="small text-secondary mb-2">{g.g}</div><div className="row g-2">{g.items.map((x) => <div key={x.to} className="col-6"><Link to={x.to} className="kpi d-flex align-items-center gap-3 py-3"><span className="ic flex-none" style={{ width: 38, height: 38, borderRadius: 11, display: 'grid', placeItems: 'center', background: 'var(--teal-soft)', color: 'var(--teal)' }}><I n={x.icon} /></span><b className="small">{x.t}</b></Link></div>)}</div></div>
       ))}
-      <Link to="/" className="btn btn-light w-100"><I n="globe" />回到前台網站</Link>
+      <div className="d-grid gap-2"><Link to="/" className="btn btn-light w-100"><I n="globe" />回到前台網站</Link><button type="button" className="btn btn-outline-danger w-100" onClick={async () => { await logout(); nav('/login') }}><I n="right-from-bracket" />登出</button></div>
     </>
   )
 }

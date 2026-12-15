@@ -38,7 +38,7 @@ function UserMenu() {
   useEffect(() => { const f = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }; document.addEventListener('mousedown', f); return () => document.removeEventListener('mousedown', f) }, [])
   if (!me) return null
   const links = me.role === 'admin'
-    ? [['/admin', 'gauge-high', '後台總覽'], ['/admin/enrollments', 'clipboard-check', '報名審核'], ['/admin/courses', 'book', '課程管理']]
+    ? [['/admin', 'gauge-high', '後台總覽'], ['/admin/enrollments', 'clipboard-check', '報名審核'], ['/admin/courses', 'book', '課程管理'], ['/', 'house', '回到前台網站']]
     : [['/my', 'house-user', '學員專區'], ['/my/enrollments', 'clipboard-list', '我的報名'], ['/my/online', 'circle-play', '線上上課'], ['/my/history', 'chart-line', '學習歷程'], ['/my/profile', 'user-pen', '個人資料']]
   return (
     <div className="position-relative" ref={ref}>
@@ -226,8 +226,6 @@ const ADM: { g: string; items: { to: string; icon: string; t: string; end?: bool
 const MTAB = [['/admin', 'gauge-high', '總覽'], ['/admin/enrollments', 'clipboard-check', '審核'], ['/admin/courses', 'book', '課程'], ['/admin/students', 'users', '學員'], ['/admin/more', 'ellipsis', '更多']]
 /** 後台：和學員專區同一套外框（網站頁首＋左側選單＋頁尾），整頁只有一條捲軸 */
 export function AdminLayout() {
-  const { me, logout } = useSession()
-  const nav = useNavigate()
   const { pathname } = useLocation()
   const title = ADM.flatMap((g) => g.items).filter((x) => x.end ? pathname === x.to : pathname.startsWith(x.to)).sort((a, b) => b.to.length - a.to.length)[0]?.t ?? (pathname === '/admin/more' ? '更多功能' : '管理後台')
   return (
@@ -235,14 +233,7 @@ export function AdminLayout() {
       <main className="dash-wrap admin-wrap">
         <div className="dash admin-dash">
           <aside className="admin-side" aria-label="後台選單">
-            <div className="admin-side-in">
-              {me && <div className="who"><span className="avatar">{initial(me.name)}</span><span className="min-w-0"><b>{me.name}</b><small>管理後台</small></span></div>}
-              {ADM.map((g) => <div key={g.g}><div className="grp-lb">{g.g}</div><SideLinks items={g.items} /></div>)}
-              <div className="side-foot">
-                <Link to="/" className="side-link"><I n="arrow-up-right-from-square" /><span className="lb">回到前台網站</span></Link>
-                <button type="button" className="side-link side-btn" onClick={async () => { await logout(); nav('/login') }}><I n="right-from-bracket" /><span className="lb">登出</span></button>
-              </div>
-            </div>
+            <div className="admin-side-in"><SideLinks items={ADM.flatMap((g) => g.items)} /></div>
           </aside>
           <div className="min-w-0 admin-main">
             <nav className="admin-crumb" aria-label="麵包屑"><Link to="/admin">管理後台</Link><I n="chevron-right" className="small" /><b>{title}</b></nav>
