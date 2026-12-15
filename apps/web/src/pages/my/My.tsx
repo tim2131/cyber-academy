@@ -459,7 +459,7 @@ function Certificate() {
   const c = data?.certificate
   return (
     <>
-      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print"><Link to="/my/history"><I n="arrow-left" className="me-1" />學習歷程</Link><button className="btn btn-primary" onClick={() => window.print()} disabled={!c}><I n="download" />列印／另存 PDF</button></div>
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print cert-bar"><Link to="/my/history"><I n="arrow-left" className="me-1" />學習歷程</Link><button className="btn btn-primary" onClick={() => window.print()} disabled={!c}><I n="download" />列印／另存 PDF</button></div>
       {!c ? <Skel h={520} /> : (
         <motion.div className="cert" initial={{ opacity: 0, y: 30, rotateX: 8 }} animate={{ opacity: 1, y: 0, rotateX: 0 }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }} style={{ transformPerspective: 1200 }}>
           <div className="position-absolute" style={{ right: '-6%', bottom: '-14%', opacity: 0.06, width: '46%' }}><img src="/logo.svg" alt="" className="w-100" /></div>
@@ -474,7 +474,7 @@ function Certificate() {
           </div>
           <div className="d-flex justify-content-between align-items-end" style={{ fontSize: 'clamp(.5rem,1vw,.78rem)', color: '#5B6B77' }}>
             <div className="text-start mono">證書編號 {c.no}<br />課程代碼 {c.code}・{c.category}</div>
-            <div className="text-end"><div className="d-inline-grid" style={{ width: 'clamp(44px,8vw,84px)', height: 'clamp(44px,8vw,84px)', borderRadius: '50%', border: '2px solid #D9472F', color: '#D9472F', placeItems: 'center', transform: 'rotate(-12deg)', fontWeight: 800, fontSize: '1.1em' }}>學院<br />印信</div><div>核發日期 {ymd(c.completedAt)}</div></div>
+            <div className="cert-sign"><div className="cert-seal" aria-label="學院印信"><span>學院</span><span>印信</span></div><div>核發日期 {ymd(c.completedAt)}</div></div>
           </div>
         </motion.div>
       )}

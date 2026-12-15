@@ -512,11 +512,15 @@ a.kpi:hover { transform: translateY(-3px); box-shadow: $box-shadow; }
 .cert { position: relative; aspect-ratio: 1.414; background: #fff; border-radius: 6px; padding: 6% 7%; box-shadow: $box-shadow-lg; overflow: hidden; color: var(--ink); text-align: center; display: flex; flex-direction: column; }
 .cert::before { content: ''; position: absolute; inset: 14px; border: 2px solid rgba(15, 127, 125, .55); border-radius: 4px; pointer-events: none; }
 .cert::after { content: ''; position: absolute; inset: 22px; border: 1px solid rgba(15, 127, 125, .25); border-radius: 2px; pointer-events: none; }
+/* 印信：兩行字在圓內水平、垂直置中；和下方核發日期保持距離（旋轉後也不會碰到） */
+.cert-sign { display: flex; flex-direction: column; align-items: center; gap: 1.5em; }
+.cert-seal { width: clamp(48px, 8vw, 84px); aspect-ratio: 1; border-radius: 50%; border: 2px solid #D9472F; color: #D9472F; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; line-height: 1.3; font-weight: 800; font-size: 1.1em; transform: rotate(-12deg); }
+.cert-seal span { display: block; }
 @media print { .site-hd, .site-ft, .no-print, .demo-bar, .to-top, .dash-side { display: none !important; } body { background: #fff; } .cert { box-shadow: none; } .dash { display: block; padding: 0; } }
 
 /* 後台 */
 /* 後台：網站頁首＋深灰藍側欄＋內容＋頁尾；整頁只有一條捲軸（側欄不自己捲動） */
-.admin-wrap { background: #F3F7F8; }
+.dash-wrap.admin-wrap { background: #F3F7F8; }
 .admin-dash { grid-template-columns: 252px minmax(0, 1fr); min-height: calc(100vh - var(--hd)); padding: 0 !important; gap: 0 !important; background: transparent !important; }
 .admin-side { background: linear-gradient(180deg, #061722, $ink); color: rgba(255, 255, 255, .75); }
 .admin-side-in { padding: 1rem .85rem 1.5rem; display: flex; flex-direction: column; gap: .2rem; }
@@ -922,8 +926,14 @@ body { background: #fff; color: #212529; }
   .dash-side .side-link > i { width: 40px; }
 }
 
-/* 學員專區標題：上方白色標題列（底線橫跨內容區），下面是返回與麵包屑 */
+/* 學員專區、後台：放在和頁首同寬的版心裡（選單左緣對齊 LOGO，不貼螢幕邊）；選單一路接到頁尾，中間沒有空白 */
+.dash-box { padding-left: 0; padding-right: 0; }
+@include media-breakpoint-up(lg) { .dash-box { padding-left: var(--bs-gutter-x, .75rem); padding-right: var(--bs-gutter-x, .75rem); } }
+.dash { padding-bottom: 0 !important; min-height: calc(100vh - var(--hd)); }
+@include media-breakpoint-up(lg) { .dash-wrap:not(.admin-wrap) .dash-side { border-left: 1px solid #E0E0E0; } }
+/* 學員專區標題：上方白色標題列（底線橫跨內容區），下面是返回與麵包屑；沒有標題列的頁面（例如研習證明）要留上方間距 */
 .dash > .min-w-0 { padding-top: 0; }
+.dash > .min-w-0:not(:has(.my-title)) { padding-top: 1.5rem; }
 .dash .page-title { margin-top: 1.5rem; }
 .my-title { display: block; text-align: center; margin: 0 calc(-1 * clamp(1rem, 3vw, 2.5rem)) 1.1rem; padding: 1.1rem 1rem .9rem; border-bottom: 1px solid #DCDCDC; }
 .my-title .sec-title { margin: 0; }

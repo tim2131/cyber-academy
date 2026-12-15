@@ -142,7 +142,7 @@ function Footer() {
 }
 
 function ToTop() {
-  const s = useScrolled(600)
+  const s = useScrolled(120)
   return <AnimatePresence>{s && <motion.button className="to-top" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="回到頁首"><I n="arrow-up" /></motion.button>}</AnimatePresence>
 }
 export function ScrollTop() {
@@ -205,11 +205,13 @@ export function StudentLayout() {
   return (
     <><Header />
       <main className="dash-wrap">
-        <div className="dash">
-          <aside className="dash-side" aria-label="學員選單">
-            <SideLinks items={MY} />
-          </aside>
-          <div className="min-w-0"><Page><Outlet /></Page></div>
+        <div className="container-xl dash-box">
+          <div className="dash">
+            <aside className="dash-side" aria-label="學員選單">
+              <SideLinks items={MY} />
+            </aside>
+            <div className="min-w-0"><Page><Outlet /></Page></div>
+          </div>
         </div>
       </main>
       <Footer /><ToTop />
@@ -233,6 +235,7 @@ export function AdminLayout() {
   return (
     <><Header />
       <main className="dash-wrap admin-wrap">
+        <div className="container-xl dash-box">
         <div className="dash admin-dash">
           <aside className="admin-side" aria-label="後台選單">
             <div className="admin-side-in">
@@ -248,6 +251,7 @@ export function AdminLayout() {
             <nav className="admin-crumb" aria-label="麵包屑"><Link to="/admin">管理後台</Link><I n="chevron-right" className="small" /><b>{title}</b></nav>
             <Page><Outlet /></Page>
           </div>
+        </div>
         </div>
       </main>
       <Footer /><ToTop />
