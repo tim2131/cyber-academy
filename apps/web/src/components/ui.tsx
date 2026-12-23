@@ -250,3 +250,9 @@ export function PwMeter({ v }: { v: string }) {
   const s = pwScore(v), c = ['#E3EBEF', '#D9472F', '#E0A800', '#45BFBD', '#3D9A2E'][s]
   return <><div className="pw-meter">{[0, 1, 2, 3].map((i) => <i key={i} style={{ background: i < s ? c : undefined }} />)}</div><div className="form-text">{v ? ['太短', '偏弱', '普通', '良好', '很強'][s] : '至少 8 碼，需包含英文與數字'}</div></>
 }
+
+const seg = typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter('zh-Hant', { granularity: 'word' }) : null
+/** 中文標題折行時不拆開詞（「技能」不會變成「技／能」） */
+export const Words = ({ children }: { children: string }) => (
+  <>{seg ? [...seg.segment(children)].map((w, i) => (w.segment.length > 1 ? <span key={i} className="text-nowrap">{w.segment}</span> : w.segment)) : children}</>
+)

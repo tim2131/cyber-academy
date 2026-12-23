@@ -6,7 +6,7 @@ import { api, ApiError } from '../../lib/api'
 import { useFetch, useTitle } from '../../lib/hooks'
 import { useSession } from '../../lib/session'
 import { range, ymd, daysLeft } from '../../lib/format'
-import { I, Reveal, SegTabs, Skel, ErrorBox, Modal, Fill, StatusBadge, useToast } from '../../components/ui'
+import { I, Words, Reveal, SegTabs, Skel, ErrorBox, Modal, Fill, StatusBadge, useToast } from '../../components/ui'
 import { PageHead, Sheet } from '../../components/layout'
 import { Cover, CourseCard, STATE, MODE_ICON, type CourseCardT } from '../../components/course'
 
@@ -64,7 +64,7 @@ export default function CourseDetail() {
           {c.tags.map((t) => <span key={t} className="badge badge-soft-secondary">#{t}</span>)}
         </div>
         <div className="small text-secondary d-flex flex-wrap gap-3 mb-2"><span>課程時數：{c.hours} 小時</span><span>上課地點：{c.location}</span><span>上課日期：{range(c.startDate, c.endDate)}</span><span className="mono">{c.code}</span></div>
-        <h2 className="h3 fw-bold text-ink mb-1">{c.title}</h2>
+        <h2 className="h3 fw-bold text-ink mb-1"><Words>{c.title}</Words></h2>
         <p className="text-secondary mb-0">{c.summary}</p>
       </div>}
       <section className="section-sm">

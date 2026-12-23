@@ -3,7 +3,7 @@ import { NEWS_CATEGORIES } from '@cta/shared'
 import { api, type Paged } from '../../lib/api'
 import { useFetch, useQueryState, useTitle } from '../../lib/hooks'
 import { ymd, n } from '../../lib/format'
-import { I, Pager, SearchBox, FSelect, SegTabs, Found, Skel, Empty, ErrorBox } from '../../components/ui'
+import { I, Words, Pager, SearchBox, FSelect, SegTabs, Found, Skel, Empty, ErrorBox } from '../../components/ui'
 import { PageHead, Sheet } from '../../components/layout'
 
 interface NewsItem { id: number; category: string; title: string; summary: string; pinned: boolean; views: number; publishedAt: string }
@@ -61,7 +61,7 @@ export function NewsDetail() {
       <PageHead eyebrow="Latest News" title="最新消息" crumbs={[['最新消息', '/news'], [x?.category ?? '…']]} />
       {x && <div className="mb-3">
         <div className="d-flex flex-wrap align-items-center gap-2 mb-2"><span className="tag-cyan">{x.category}</span>{x.pinned && <span className="badge bg-warning text-dark"><I n="thumbtack" className="me-1" />置頂</span>}<span className="small text-secondary"><I n="calendar" className="me-1" />{ymd(x.publishedAt)}</span><span className="small text-secondary"><I n="eye" className="me-1" />{n(x.views)} 次瀏覽</span></div>
-        <h2 className="h3 fw-bold text-ink mb-0">{x.title}</h2>
+        <h2 className="h3 fw-bold text-ink mb-0"><Words>{x.title}</Words></h2>
       </div>}
       <section className="section-sm">
         <div className="container-xl">

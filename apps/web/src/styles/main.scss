@@ -126,7 +126,10 @@ a { transition: color .15s; }
 .form-control::placeholder { color: #9AA8B1; }
 .form-text { font-size: .8125rem; }
 .invalid-feedback { font-size: .8125rem; }
-.badge { letter-spacing: .02em; }
+/* 同一排標籤高度不同時會被拉高：文字維持在正中間 */
+.badge { letter-spacing: .02em; align-content: center; }
+/* 標題折行時平均分配，不會只剩一個字掉到下一行 */
+h1, h2, h3 { text-wrap: balance; }
 .badge-soft-success { background: rgba($green, .12); color: darken($green, 6%); }
 .badge-soft-warning { background: rgba($warning, .16); color: #8A6400; }
 .badge-soft-info { background: rgba($cyan, .12); color: darken($cyan, 8%); }
