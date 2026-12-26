@@ -99,7 +99,7 @@ $enable-negative-margins: true;
   --hd: 72px;
 }
 html { scroll-behavior: smooth; scroll-padding-top: calc(var(--hd) + 12px); }
-body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; min-height: 100vh; }
+body { text-wrap: pretty; /* 段落最後一行不要只剩一個字 */ -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; min-height: 100vh; }
 ::selection { background: var(--c-teal-490-a35); }
 .font-display { font-family: $headings-font-family; letter-spacing: -.01em; }
 .mono { font-family: $font-family-monospace; font-variant-numeric: tabular-nums; }
