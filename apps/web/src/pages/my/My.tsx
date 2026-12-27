@@ -423,16 +423,16 @@ function HistoryPage() {
       <div className="row g-4 mb-4">
         <div className="col-lg-7"><div className="panel h-100">
           <div className="panel-hd"><h2><I n="chart-column" />每月研習時數</h2><small className="text-secondary">{new Date().getFullYear()} 年</small></div>
-          {data ? <div className="bars">{data.months.map((v, i) => <div key={i} className={`b${v ? '' : ' zero'}`}>{v > 0 && <em>{v}</em>}<motion.i initial={{ scaleY: 0 }} whileInView={{ scaleY: 1 }} viewport={{ once: true }} transition={{ delay: i * 0.04, duration: 0.6, ease: [0.22, 1, 0.36, 1] }} style={{ height: `${(v / max) * 100}%`, ...(i === now ? { background: 'linear-gradient(180deg,#9BE37F,#3D9A2E)' } : {}) }} /><span>{i + 1}月</span></div>)}</div> : <Skel h={160} />}
+          {data ? <div className="bars">{data.months.map((v, i) => <div key={i} className={`b${v ? '' : ' zero'}`}>{v > 0 && <em>{v}</em>}<motion.i initial={{ scaleY: 0 }} whileInView={{ scaleY: 1 }} viewport={{ once: true }} transition={{ delay: i * 0.04, duration: 0.6, ease: [0.22, 1, 0.36, 1] }} style={{ height: `calc((100% - 42px) * ${v / max})`, ...(i === now ? { background: 'linear-gradient(180deg,#9BE37F,#3D9A2E)' } : {}) }} /><span>{i + 1}月</span></div>)}</div> : <Skel h={160} />}
         </div></div>
         <div className="col-lg-5"><div className="panel h-100">
           <div className="panel-hd"><h2><I n="chart-pie" />分類時數</h2></div>
-          {data ? total === 0 ? <Empty icon="chart-pie" title="還沒有完成的課程" /> : <div className="d-flex align-items-center gap-4">
+          {data ? total === 0 ? <Empty icon="chart-pie" title="還沒有完成的課程" /> : <div className="donut-row">
             <svg viewBox="0 0 42 42" width="132" height="132" className="flex-none" style={{ transform: 'rotate(-90deg)' }}>
               <circle cx="21" cy="21" r="15.9" fill="none" stroke="#EEF3F5" strokeWidth="6" />
               {CATEGORIES.map((c) => { const v = data.byCategory[c] ?? 0; if (!v) return null; const p = (v / total) * 100; const el = <motion.circle key={c} cx="21" cy="21" r="15.9" fill="none" stroke={COLORS[c]} strokeWidth="6" strokeDasharray={`${p} ${100 - p}`} strokeDashoffset={-acc} initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} />; acc += p; return el })}
             </svg>
-            <div className="flex-grow-1">{CATEGORIES.map((c) => <div key={c} className="d-flex align-items-center justify-content-between py-1 small"><span><span className="legend-dot" style={{ background: COLORS[c] }} />{c}</span><b className="num">{data.byCategory[c] ?? 0} 小時</b></div>)}</div>
+            <div className="flex-grow-1">{CATEGORIES.map((c) => <div key={c} className="d-flex align-items-center justify-content-between py-1 small legend-row"><span><span className="legend-dot" style={{ background: COLORS[c] }} />{c}</span><b className="num">{data.byCategory[c] ?? 0} 小時</b></div>)}</div>
           </div> : <Skel h={132} />}
         </div></div>
       </div>
