@@ -60,7 +60,7 @@ export function Faq() {
         <div className="container-xl" style={{ maxWidth: 920 }}>
           <div className="position-relative mb-3">
             <I n="magnifying-glass" className="position-absolute top-50 translate-middle-y text-secondary ms-3" />
-            <input className="form-control form-control-lg" style={{ paddingLeft: '2.75rem' }} value={kw} onChange={(e) => { setKw(e.target.value); setOpen(null) }} placeholder="輸入關鍵字，例如：證書、取消、密碼" aria-label="搜尋常見問題" />
+            <input className="form-control form-control-lg" style={{ paddingLeft: '2.75rem' }} value={kw} onChange={(e) => { setKw(e.target.value); setOpen(null) }} placeholder="輸入關鍵字，例如：證書" aria-label="搜尋常見問題" />
           </div>
           <div className="mb-4"><SegTabs layout="faq" value={cat} onChange={(v) => { setCat(v); setOpen(null) }} items={[{ v: '', t: '全部', n: data?.faqs.length }, ...FAQ_CATEGORIES.map((c) => ({ v: c, t: c, n: counts[c] }))]} /></div>
           {error ? <ErrorBox msg={error} onRetry={reload} /> : !data ? [0, 1, 2, 3].map((i) => <Skel key={i} h={64} r={16} className="mb-2" />) : list.length === 0 ? (

@@ -83,7 +83,7 @@ export function Plan() {
             {STAGES.map((s, i) => (
               <div key={s.t} className="col-lg-4">
                 <Reveal delay={i * 0.12} className="panel h-100 position-relative overflow-hidden">
-                  <div className="position-absolute end-0 top-0 num" aria-hidden="true" style={{ pointerEvents: 'none', zIndex: 0, fontSize: '6rem', lineHeight: 1, color: 'rgba(15,127,125,.07)', fontWeight: 700, padding: '0 1rem' }}>0{i + 1}</div>
+                  <div className="stage-no num" aria-hidden="true">0{i + 1}</div>
                   <div className="eyebrow">{s.en}</div>
                   <h2 className="h3 mt-1">{s.t}階段</h2>
                   <p className="text-secondary">{s.d}</p>
@@ -98,7 +98,7 @@ export function Plan() {
             <div className="table-card"><div className="scroll"><table className="dtable stack">
               <thead><tr><th>分類</th><th>說明</th><th className="r">年度門數</th><th className="r">平均時數</th></tr></thead>
               <tbody>
-                {CATEGORIES.map((c, i) => <tr key={c}><td className="main"><span className="t1"><I n={CATEGORY_INFO[c].icon} className="text-teal me-2" />{c}</span></td><td data-label="說明" className="full">{CATEGORY_INFO[c].desc}</td><td data-label="年度門數" className="r num">{sd ? sd.byCategory[i].courses : '–'}</td><td data-label="平均時數" className="r num">{sd ? `${sd.byCategory[i].avgHours} 小時` : '–'}</td></tr>)}
+                {CATEGORIES.map((c, i) => <tr key={c}><td className="main"><span className="t1 nw"><I n={CATEGORY_INFO[c].icon} className="text-teal me-2" />{c}</span></td><td data-label="說明" className="full">{CATEGORY_INFO[c].desc}</td><td data-label="年度門數" className="r num">{sd ? sd.byCategory[i].courses : '–'}</td><td data-label="平均時數" className="r num">{sd ? `${sd.byCategory[i].avgHours} 小時` : '–'}</td></tr>)}
               </tbody>
             </table></div></div>
           </Reveal>

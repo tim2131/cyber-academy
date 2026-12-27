@@ -76,11 +76,11 @@ export default function CourseDetail() {
                 <AnimatePresence mode="wait">
                   <motion.div key={tab} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }}>
                     {tab === 'intro' && <div className="panel">
-                      <div className="rounded-4 overflow-hidden mb-4" style={{ height: 220 }}><Cover cat={c.category} seed={c.cover} code={c.code} big /></div>
+                      <div className="rounded-4 overflow-hidden mb-4 cover-full"><Cover cat={c.category} seed={c.cover} code={c.code} big /></div>
                       <div className="prose">{c.intro}</div>
                       <div className="row g-3 mt-3">
                         {[['clock', `${c.hours} 小時`, '課程時數'], ['list-ol', `${c.chapters.length} 個章節`, '課程結構'], ['users', `${c.capacity} 人`, '招收名額'], [CATEGORY_INFO[c.category].icon, c.category, '課程分類']].map(([ic, v, k]) => (
-                          <div key={k} className="col-6 col-md-3"><div className="p-3 rounded-4 bg-teal-soft h-100"><I n={ic} className="text-teal" /><div className="fw-bold text-ink mt-2">{v}</div><small className="text-secondary">{k}</small></div></div>
+                          <div key={k} className="col-6 col-md-3"><div className="fact p-3 rounded-4 bg-teal-soft h-100"><I n={ic} className="text-teal" /><div className="v fw-bold text-ink mt-2">{v}</div><small className="text-secondary">{k}</small></div></div>
                         ))}
                       </div>
                     </div>}
