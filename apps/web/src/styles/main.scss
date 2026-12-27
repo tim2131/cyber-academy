@@ -270,7 +270,8 @@ h1, h2, h3 { text-wrap: balance; }
 .search-box { position: relative; flex: 1 1 260px; min-width: 0; display: flex; gap: .5rem; }
 .search-box .input-wrap { position: relative; flex: 1; min-width: 0; }
 .search-box .input-wrap > i { position: absolute; left: .95rem; top: 50%; translate: 0 -50%; color: var(--c-blue-406); pointer-events: none; }
-.search-box input { padding-left: 2.6rem; padding-right: 2.4rem; height: 44px; }
+.search-box input { padding-left: 2.35rem; padding-right: 2.4rem; height: 44px; }
+.search-box input:placeholder-shown { padding-right: .4rem; } /* 沒打字時沒有清除鈕，提示文字才放得下 */
 .search-box .clr { position: absolute; right: .45rem; top: 50%; translate: 0 -50%; width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--c-blue-406); }
 .search-box .clr:hover { background: var(--c-gray-053); color: var(--ink); }
 .search-box .btn { height: 44px; flex: none; }
@@ -391,7 +392,7 @@ a.kpi:hover { transform: translateY(-3px); box-shadow: $box-shadow; }
 .kpi .d { font-size: .8rem; color: var(--muted); margin-top: .15rem; }
 .kpi.dark { background: linear-gradient(150deg, $ink, var(--c-cyan-818)); border-color: transparent; color: var(--c-white); }
 .kpi.dark .k, .kpi.dark .d { color: var(--c-white-a70); }
-.kpi.dark .v { color: var(--c-white); }
+.kpi.dark .v { color: var(--c-white); small { color: var(--c-white-a70); } }
 .kpi.dark .ic { background: var(--c-white-a10); color: $teal-bright; }
 .kpi .spark { position: absolute; right: -10px; bottom: -14px; opacity: .14; font-size: 5rem; color: var(--teal); }
 .ring { position: relative; display: inline-grid; place-items: center; }
@@ -451,7 +452,7 @@ a.kpi:hover { transform: translateY(-3px); box-shadow: $box-shadow; }
 .sticky-aside { position: sticky; top: calc(var(--hd) + 1.25rem); }
 .info-row { display: flex; justify-content: space-between; gap: 1rem; padding: .7rem 0; border-bottom: 1px dashed var(--line); font-size: .92rem; }
 .info-row:last-child { border-bottom: 0; }
-.info-row span:first-child { color: var(--muted); display: flex; align-items: center; gap: .5rem; }
+.info-row span:first-child { color: var(--muted); display: flex; align-items: center; gap: .5rem; flex: none; white-space: nowrap; }
 .info-row span:first-child i { color: var(--teal); width: 18px; text-align: center; }
 .info-row span:last-child { text-align: right; font-weight: 600; color: var(--ink); }
 .teacher { display: flex; gap: 1.1rem; padding: 1.25rem; border-radius: 18px; background: var(--c-white); border: 1px solid var(--line); height: 100%; }
@@ -561,12 +562,13 @@ a.kpi:hover { transform: translateY(-3px); box-shadow: $box-shadow; }
   .admin-mtab a.active { color: var(--c-white); }
   .admin-mtab a.active::before { content: ''; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: $teal-bright; }
 }
-.bars { display: flex; align-items: flex-end; gap: 6px; height: 160px; padding-top: 1.25rem; }
+.bars { display: flex; align-items: flex-end; gap: 6px; height: 160px; padding-top: .25rem; }
 .bars .b { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .35rem; height: 100%; position: relative; min-width: 0; }
 .bars .b i { width: 100%; max-width: 30px; border-radius: 8px 8px 3px 3px; background: linear-gradient(180deg, $teal-bright, $teal); transform-origin: bottom; min-height: 3px; }
 .bars .b.zero i { background: var(--c-cyan-086); }
-.bars .b span { font-family: 'Inter', 'Roboto', sans-serif; font-size: .7rem; color: var(--muted); }
-.bars .b em { position: absolute; top: -2px; font-style: normal; font-family: 'Inter', 'Roboto', sans-serif; font-size: .72rem; color: var(--teal); font-weight: 700; }
+/* 日期隔一根顯示，沒有字的也留同樣高度，長條底部才會對齊；數字跟著長條，不壓在長條上 */
+.bars .b span { flex: none; height: 1.1rem; line-height: 1.1rem; white-space: nowrap; font-family: 'Inter', 'Roboto', sans-serif; font-size: .7rem; color: var(--muted); }
+.bars .b em { flex: none; line-height: 1; font-style: normal; font-family: 'Inter', 'Roboto', sans-serif; font-size: .72rem; color: var(--teal); font-weight: 700; }
 .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: .4rem; }
 .check { width: 20px; height: 20px; border-radius: 6px; cursor: pointer; accent-color: var(--teal); }
 .sel-bar { position: sticky; bottom: 1rem; z-index: 15; display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; padding: .85rem 1rem; border-radius: 16px; background: var(--ink); color: var(--c-white); box-shadow: $box-shadow-lg; margin-top: 1rem; }
@@ -911,7 +913,7 @@ body { background: var(--c-white); color: var(--c-gray-855); }
 .sheet textarea.form-control, .dash textarea.form-control, .sheet .search-box .form-control, .dash .search-box .form-control, .mdl .form-control, .mdl .form-select {
   border-width: 1px; border-radius: 4px; padding-left: .9rem; background-color: var(--c-white);
 }
-.sheet .search-box .form-control, .dash .search-box .form-control { padding-left: 2.6rem; }
+.sheet .search-box .form-control, .dash .search-box .form-control { padding-left: 2.35rem; }
 .sheet .form-label, .dash .form-label { font-size: .9rem; font-weight: 600; color: var(--c-gray-800); margin-bottom: .15rem; }
 
 /* 學員專區側欄：灰底、左側圖示格、每項分隔線（原稿樣式） */
@@ -1034,3 +1036,35 @@ body { background: var(--c-white); color: var(--c-gray-855); }
 
 /* 站長模式（正式資料）提示 */
 .owner-tag { display: block; margin-top: .35rem; font-size: .75rem; font-weight: 600; color: var(--coral); }
+@media (max-width: 380px) { .form-control-lg::placeholder { font-size: 1rem; } }
+@media (max-width: 380px) { .filter-bar .f-select { flex: 1 1 100%; } .search-box .form-control::placeholder { font-size: .84rem; } }
+/* 很窄的手機：搜尋按鈕換到輸入框下面，提示文字才看得完整 */
+@media (max-width: 350px) {
+  .search-box { flex-wrap: wrap; }
+  .search-box .input-wrap, .search-box .btn { flex: 1 1 100%; }
+  .form-control::placeholder { font-size: .9rem; }
+}
+@media (min-width: 992px) and (max-width: 1199px) { .dash .filter-bar .search-box { flex-basis: 286px; } .dash .filter-bar .f-select select { max-width: 168px; } }
+@media (max-width: 350px) { .bars { gap: 3px; } .bars .b:nth-child(odd):not(:last-child) span { visibility: hidden; } }
+/* 分類圖例、統計卡的短標籤不拆成兩行 */
+.legend-row { gap: .5rem; white-space: nowrap; }
+.donut-row { display: flex; align-items: center; gap: 1.5rem; }
+@media (min-width: 992px) and (max-width: 1199px), (max-width: 380px) { .donut-row { gap: .9rem; svg { width: 104px; height: 104px; } } }
+@media (max-width: 350px) {
+  .kpi { padding: 1rem .9rem; .k { gap: .4rem; white-space: nowrap; font-size: .8rem; } .ic { width: 30px; height: 30px; border-radius: 9px; } }
+  .donut-row { gap: .75rem; svg { width: 84px; height: 84px; } }
+}
+@media (max-width: 350px) {
+  .kpi b.small { white-space: nowrap; }
+  .kpi.gap-3 { gap: .55rem !important; }
+  .role-pick { gap: 8px; button { padding: .7rem .6rem; gap: .5rem; min-width: 0; b { white-space: nowrap; } } .ic { width: 32px; height: 32px; } }
+  .fact { padding: .85rem .8rem !important; }
+}
+/* 固定四個字的分類名稱：不拆成兩行（課程名稱照常換行） */
+.dtable .t1.nw, .fact .v { white-space: nowrap; }
+/* 培訓藍圖的 01／02／03：放在標題右邊，不跟說明文字疊在一起 */
+.stage-no { position: absolute; right: 1.1rem; top: 1rem; font-size: 3.4rem; line-height: 1; font-weight: 700; color: var(--c-teal-722-a12); pointer-events: none; z-index: 0; }
+@media (max-width: 350px) { .stage-no { font-size: 2.6rem; } }
+/* 課程介紹的封面：整個半圓都看得到，不裁掉下半部 */
+.cover-full { height: 220px; background: var(--c-gray-045); svg { display: block; width: 100%; height: 100%; } }
+@media (max-width: 575px) { .cover-full { height: 170px; } }
