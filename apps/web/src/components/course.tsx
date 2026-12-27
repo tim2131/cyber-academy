@@ -43,7 +43,8 @@ export function Cover({ cat, seed, code, big }: { cat: Category; seed: number; c
       <circle cx={cx} cy={cy} r="48" fill="#fff" />
       <text x={cx} y={cy - 16} textAnchor="middle" fontSize="13" fontWeight="700" fill="#2F3845">{cat}</text>
       {code && <text x={cx} y={cy - 2} textAnchor="middle" fontSize="10" fill="#888" fontFamily="JetBrains Mono, monospace">{code}</text>}
-      <rect x="20" y="186" width="160" height="10" rx="2" fill={a} /><rect x="220" y="186" width="160" height="10" rx="2" fill={b} />
+      {/* 中間留 60 給課程編號，底線不碰到文字 */}
+      <rect x="20" y="186" width="150" height="10" rx="2" fill={a} /><rect x="230" y="186" width="150" height="10" rx="2" fill={b} />
     </svg>
   )
 }
