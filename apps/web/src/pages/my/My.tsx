@@ -470,7 +470,7 @@ function Certificate() {
           <div className="my-auto" style={{ fontSize: 'clamp(.7rem,1.6vw,1.05rem)', lineHeight: 2 }}>
             <div><b style={{ fontSize: '1.6em', borderBottom: '2px solid #45BFBD', padding: '0 .6em' }}>{c.name}</b>　君（{c.org}）</div>
             <div>於 {ymd(c.startDate)} 至 {ymd(c.endDate)} 參加</div>
-            <div>「<b>{c.title}</b>」課程，研習時數 <b>{c.hours}</b> 小時{c.score != null && <>，<span style={{ whiteSpace: 'nowrap' }}>測驗成績 <b>{c.score}</b> 分</span></>}</div>
+            <div>「<b>{c.title}</b>」課程，<span style={{ whiteSpace: 'nowrap' }}>研習時數 <b>{c.hours}</b> 小時</span>{c.score != null && <>，<span style={{ whiteSpace: 'nowrap' }}>測驗成績 <b>{c.score}</b> 分</span></>}</div>
             <div>成績合格，特此證明。</div>
           </div>
           <div className="d-flex justify-content-between align-items-end" style={{ fontSize: 'clamp(.5rem,1vw,.78rem)', color: '#5B6B77' }}>
