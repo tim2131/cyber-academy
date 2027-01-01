@@ -18,7 +18,7 @@ interface Paged<T> { data: T[] }
 // 主視覺三張：原創的光點＋程式碼背景圖（tools/gen-hero.py 產生），文字壓在左側暗部
 const SLIDES = [
   { img: 'hero-1', title: <>把資安能力<br />留在校園裡</>, text: '為學校資訊人員規劃的資安課程：管理制度、攻防實作到國際證照，線上與實體一站完成。', cta: ['/courses', '瀏覽課程'] as const },
-  { img: 'hero-2', title: <>115 年度課程<br />開放報名中</>, text: '職能、專業、證照、通識四大類課程，依職務選擇起點；額滿課程可登記備取。', cta: ['/courses?state=open', '查看開放課程'] as const },
+  { img: 'hero-2', title: <>{new Date().getFullYear() - 1911} 年度課程<br />開放報名中</>, text: '職能、專業、證照、通識四大類課程，依職務選擇起點；額滿課程可登記備取。', cta: ['/courses?state=open', '查看開放課程'] as const },
   { img: 'hero-3', title: <>學習歷程<br />與研習證明數位化</>, text: '完成章節、測驗與問卷就能下載研習證明，時數自動累積到個人學習歷程。', cta: ['/login', '示範帳號登入'] as const },
 ]
 

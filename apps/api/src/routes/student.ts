@@ -70,6 +70,14 @@ studentRouter.post('/courses/:id/enroll', async (req, res) => {
   res.status(201).json({ ...r, message: r.status === 'waitlist' ? '名額已滿，您已列入備取名單' : '報名完成，審核結果會以 Email 通知' })
 })
 
+/** 還不能取消的原因；可以取消就回傳 null。
+ *  待審核、備取還沒有佔名額，隨時可以取消（線上課程開課後仍可報名）；正取只能在開課前取消。 */
+function cancelBlock(status: string, startDate: string) {
+  if (status === 'pending' || status === 'waitlist') return null
+  if (status !== 'accepted') return '這筆報名無法取消'
+  return startDate > today() ? null : '課程已開始，無法線上取消，請聯絡平台'
+}
+
 studentRouter.get('/me/enrollments', async (req, res) => {
   const page = Math.max(1, Number(req.query.page) || 1), per = 10
   const status = str(req.query.status, 10), kw = str(req.query.q), mode = str(req.query.mode, 8)
@@ -91,8 +99,8 @@ studentRouter.get('/me/enrollments', async (req, res) => {
     ...paged(rows.map((r) => ({
       id: r.id, status: r.status, note: r.note, createdAt: iso(r.created_at), decidedAt: iso(r.decided_at), completed: !!r.completed_at,
       course: { id: r.course_id, title: r.title, code: r.code, mode: r.mode, category: r.category, hours: Number(r.hours), startDate: ymd(r.start_date), endDate: ymd(r.end_date), teachers: json<number[]>(r.teacher_ids, []).map((id) => tn.get(Number(id))).filter(Boolean).join('、') },
-      // 開課前都可以取消；已取消或未錄取的課程，報名期間內可以再次報名
-      canCancel: ['pending', 'accepted', 'waitlist'].includes(r.status as string) && ymd(r.start_date) > t,
+      // 已取消或未錄取的課程，報名期間內可以再次報名
+      canCancel: cancelBlock(r.status as string, ymd(r.start_date)) === null,
       canReapply: ['cancelled', 'rejected'].includes(r.status as string) && r.cstatus === 'published' && ymd(r.deadline) >= t,
     })), Number(n), page, per),
     counts,
@@ -101,8 +109,8 @@ studentRouter.get('/me/enrollments', async (req, res) => {
 
 studentRouter.post('/me/enrollments/:id/cancel', async (req, res) => {
   const e = await myEnrollment(req, Number(req.params.id))
-  if (!['pending', 'accepted', 'waitlist'].includes(e.status as string)) throw conflict('這筆報名無法取消')
-  if (ymd(e.start_date) <= today()) throw conflict('課程已開始，無法線上取消，請聯絡平台')
+  const block = cancelBlock(e.status as string, ymd(e.start_date))
+  if (block) throw conflict(block)
   await exec(pool, "UPDATE enrollments SET status = 'cancelled', decided_at = ? WHERE id = ?", [new Date(), e.id])
   // 正取取消：第一位備取自動遞補
   let promoted = null
@@ -208,10 +216,15 @@ studentRouter.get('/me/history', async (req, res) => {
   const done = items.filter((x) => x.completedAt)
   const byCat: Record<string, number> = {}
   for (const x of done) byCat[x.category as string] = (byCat[x.category as string] ?? 0) + x.hours
-  const year = new Date().getFullYear()
-  const months = Array.from({ length: 12 }, (_, m) => done.filter((x) => { const d = new Date(x.completedAt!); return d.getFullYear() === year && d.getMonth() === m }).reduce((a, x) => a + x.hours, 0))
+  // 最近 12 個月（含這個月），一月看也有資料，不會整張歸零
+  const now = new Date()
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const at = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1)
+    const hours = done.filter((x) => { const d = new Date(x.completedAt!); return d.getFullYear() === at.getFullYear() && d.getMonth() === at.getMonth() }).reduce((a, x) => a + x.hours, 0)
+    return { month: at.getMonth() + 1, hours }
+  })
   res.json({
-    summary: { courses: done.length, hours: done.reduce((a, x) => a + x.hours, 0), inProgress: items.filter((x) => !x.completedAt).length, goal: 20, yearHours: months.reduce((a, b) => a + b, 0) },
+    summary: { courses: done.length, hours: done.reduce((a, x) => a + x.hours, 0), inProgress: items.filter((x) => !x.completedAt).length, goal: 20, yearHours: months.reduce((a, m) => a + m.hours, 0) },
     byCategory: byCat, months, items,
   })
 })

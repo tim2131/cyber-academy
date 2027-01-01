@@ -494,13 +494,17 @@ a.kpi:hover { transform: translateY(-3px); box-shadow: $box-shadow; }
 .ok-card .ic { width: 84px; height: 84px; border-radius: 26px; display: grid; place-items: center; margin: 0 auto 1.25rem; font-size: 2.1rem; background: rgba($green, .12); color: var(--green); }
 
 /* 線上上課 */
-.player { position: relative; aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden; background: var(--c-blue-910); color: var(--c-white); display: grid; place-items: center; box-shadow: $box-shadow-lg; }
-.player .scrn { position: absolute; inset: 0; }
-.player .ctrl { position: absolute; left: 0; right: 0; bottom: 0; padding: 1rem 1.25rem; background: linear-gradient(transparent, var(--c-black-a65)); display: flex; align-items: center; gap: 1rem; }
+.player { position: relative; border-radius: 20px; overflow: hidden; background: var(--c-blue-910); color: var(--c-white); box-shadow: $box-shadow-lg; }
+.player .cap { display: flex; align-items: center; gap: .75rem; padding: .85rem 1.25rem; font-size: clamp(1rem, .9rem + .4vw, 1.2rem); line-height: 1.4; }
+.player .cap .mono { flex: none; padding: .15rem .6rem; border-radius: 99px; background: var(--c-white-a14); font-size: .8rem; }
+.player .scrn { display: grid; place-items: center; overflow: hidden; }
+.player .scrn > * { grid-area: 1 / 1; }
+.player .scrn > :first-child { width: 100%; }
+.player .ctrl { padding: 1rem 1.25rem; display: flex; align-items: center; gap: 1rem; }
 .player .prog { flex: 1; height: 5px; border-radius: 5px; background: var(--c-white-a20); overflow: hidden; }
 .player .prog i { display: block; height: 100%; background: linear-gradient(90deg, $teal-bright, $green-bright); }
-.player .play { width: 84px; height: 84px; border-radius: 50%; border: 0; background: var(--c-white-a14); color: var(--c-white); font-size: 1.8rem; backdrop-filter: blur(6px); display: grid; place-items: center; position: relative; z-index: 2; transition: transform .25s var(--ease), background .2s; }
-.player .play:hover { transform: scale(1.06); background: var(--c-teal-490-a45); }
+.player .play { width: 84px; height: 84px; border-radius: 50%; border: 0; background: var(--c-blue-910); color: var(--c-white); font-size: 1.8rem; display: grid; place-items: center; position: relative; z-index: 2; box-shadow: 0 10px 28px var(--c-blue-910-a50); transition: transform .25s var(--ease), background .2s; }
+.player .play:hover { transform: scale(1.06); background: $teal; }
 .quiz-q { padding: 1.25rem; border: 1px solid var(--line); border-radius: 16px; background: var(--c-white); }
 .quiz-q + .quiz-q { margin-top: .9rem; }
 .quiz-q .opts { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; margin-top: .85rem; }
@@ -929,7 +933,8 @@ body { background: var(--c-white); color: var(--c-gray-855); }
 .dash-side .side-link.active { background: var(--coral); color: var(--c-white); border-bottom-color: var(--coral); }
 .dash-side .side-link.active > i { color: var(--c-white); border-right-color: var(--c-white-a35); }
 @include media-breakpoint-down(lg) {
-  .dash { grid-template-columns: minmax(0, 1fr); }
+  // 內容短的頁面：多出來的高度留給內容，上面那排選單不要被拉高
+  .dash { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .dash-side { border-right: 0; border-bottom: 1px solid var(--c-gray-137); -webkit-overflow-scrolling: touch; }
   .dash-side .side-link { flex: none; border-bottom: 0; border-right: 1px solid var(--c-gray-137); white-space: nowrap; min-height: 44px; }
   .dash-side .side-link > i { width: 40px; }

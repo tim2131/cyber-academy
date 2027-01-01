@@ -20,7 +20,7 @@ interface Learn {
 }
 interface Enr { id: number; status: EnrollStatus; note: string | null; createdAt: string; decidedAt: string | null; completed: boolean; canCancel: boolean; canReapply: boolean; course: { id: number; title: string; code: string; mode: Mode; category: Category; hours: number; startDate: string; endDate: string; teachers: string } }
 interface EnrRes extends Paged<Enr> { counts: Record<string, number> }
-interface History { summary: { courses: number; hours: number; inProgress: number; goal: number; yearHours: number }; byCategory: Record<string, number>; months: number[]; items: Learn[] }
+interface History { summary: { courses: number; hours: number; inProgress: number; goal: number; yearHours: number }; byCategory: Record<string, number>; months: { month: number; hours: number }[]; items: Learn[] }
 
 const Title = ({ eyebrow, title, children }: { eyebrow: string; title: string; desc?: string; children?: React.ReactNode }) => {
   const nav = useNavigate()
@@ -71,7 +71,7 @@ function Dashboard() {
             <div className="small text-secondary">{me?.org}・{me?.jobTitle}</div>
           </div>
           <div className="d-flex align-items-center gap-3">
-            {s ? <Ring value={(s.yearHours / s.goal) * 100} size={96} stroke={9} label={<>{s.yearHours}<small className="text-secondary" style={{ fontSize: '.7rem' }}>/{s.goal}</small></>} sub="年度時數" /> : <Skel w={96} h={96} r={48} />}
+            {s ? <Ring value={(s.yearHours / s.goal) * 100} size={96} stroke={9} label={<>{s.yearHours}<small className="text-secondary" style={{ fontSize: '.7rem' }}>/{s.goal}</small></>} sub="近一年時數" /> : <Skel w={96} h={96} r={48} />}
           </div>
         </div>
       </Reveal>
@@ -243,9 +243,11 @@ function OnlineDetail() {
             <div className="row g-4">
               <div className="col-xl-8">
                 <div className="player">
-                  <div className="scrn"><Cover cat={l.category} seed={cur} big /></div>
-                  <div className="position-absolute top-0 start-0 p-3 p-md-4" style={{ zIndex: 2 }}><span className="badge bg-dark bg-opacity-50 mono">CH {String(cur + 1).padStart(2, '0')}</span><div className="fw-bold mt-2" style={{ fontSize: 'clamp(1rem,.8rem + 1vw,1.5rem)', textShadow: '0 2px 12px rgba(0,0,0,.5)' }}>{ch?.title}</div></div>
-                  <motion.button className="play" whileTap={{ scale: 0.9 }} onClick={() => { if (prog >= 100) setProg(0); setPlaying(!playing) }} aria-label={playing ? '暫停' : '播放'}><I n={playing ? 'pause' : prog >= 100 ? 'rotate-right' : 'play'} /></motion.button>
+                  <div className="cap"><span className="mono">CH {String(cur + 1).padStart(2, '0')}</span><b>{ch?.title}</b></div>
+                  <div className="scrn">
+                    <Cover cat={l.category} seed={cur} big />
+                    <motion.button className="play" whileTap={{ scale: 0.9 }} onClick={() => { if (prog >= 100) setProg(0); setPlaying(!playing) }} aria-label={playing ? '暫停' : '播放'}><I n={playing ? 'pause' : prog >= 100 ? 'rotate-right' : 'play'} /></motion.button>
+                  </div>
                   <div className="ctrl"><span className="mono small">{Math.round((prog / 100) * (ch?.mins ?? 0))}:00</span><div className="prog"><motion.i animate={{ width: `${prog}%` }} transition={{ ease: 'linear', duration: 0.12 }} /></div><span className="mono small">{ch?.mins}:00</span></div>
                 </div>
                 <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
@@ -406,8 +408,7 @@ function HistoryPage() {
   const { data, error, reload } = useFetch(() => api.get<History>('/me/history'), [])
   const [cat, setCat] = useState('')
   if (error) return <ErrorBox msg={error} onRetry={reload} />
-  const max = Math.max(1, ...(data?.months ?? [1]))
-  const now = new Date().getMonth()
+  const max = Math.max(1, ...(data?.months.map((m) => m.hours) ?? [1]))
   const total = Object.values(data?.byCategory ?? {}).reduce((a, b) => a + b, 0)
   const COLORS: Record<string, string> = { 職能訓練: '#0F7F7D', 專業訓練: '#13324A', 證照訓練: '#3D9A2E', 通識訓練: '#E0A800' }
   const items = (data?.items ?? []).filter((x) => x.completedAt && (!cat || x.category === cat))
@@ -416,14 +417,14 @@ function HistoryPage() {
     <>
       <Title eyebrow="Learning History" title="學習歷程" desc="完成的課程、研習時數與證書都保存在這裡。"><button className="btn btn-light" onClick={() => window.print()}><I n="print" />列印歷程</button></Title>
       <div className="row g-3 mb-4">
-        <div className="col-md-4"><div className="kpi dark h-100"><div className="k"><span className="ic"><I n="bullseye" /></span>年度時數目標</div>{data ? <div className="d-flex align-items-center gap-3 mt-2"><Ring value={(data.summary.yearHours / data.summary.goal) * 100} size={84} stroke={8} label={<span className="text-white">{Math.round((data.summary.yearHours / data.summary.goal) * 100)}%</span>} /><div><div className="v mt-0 text-white">{data.summary.yearHours}<small>/ {data.summary.goal} 小時</small></div><div className="d">還差 {Math.max(0, data.summary.goal - data.summary.yearHours)} 小時達標</div></div></div> : <Skel h={84} className="opacity-25 mt-2" />}</div></div>
+        <div className="col-md-4"><div className="kpi dark h-100"><div className="k"><span className="ic"><I n="bullseye" /></span>近一年時數目標</div>{data ? <div className="d-flex align-items-center gap-3 mt-2"><Ring value={(data.summary.yearHours / data.summary.goal) * 100} size={84} stroke={8} label={<span className="text-white">{Math.round((data.summary.yearHours / data.summary.goal) * 100)}%</span>} /><div><div className="v mt-0 text-white">{data.summary.yearHours}<small>/ {data.summary.goal} 小時</small></div><div className="d">還差 {Math.max(0, data.summary.goal - data.summary.yearHours)} 小時達標</div></div></div> : <Skel h={84} className="opacity-25 mt-2" />}</div></div>
         <div className="col-6 col-md-4"><div className="kpi h-100"><div className="k"><span className="ic"><I n="award" /></span>完成課程</div><div className="v">{data ? <CountUp to={data.summary.courses} /> : '–'}<small>門</small></div><div className="d">進行中 {data?.summary.inProgress ?? '–'} 門</div></div></div>
         <div className="col-6 col-md-4"><div className="kpi h-100"><div className="k"><span className="ic"><I n="clock" /></span>累計時數</div><div className="v">{data ? <CountUp to={data.summary.hours} /> : '–'}<small>小時</small></div><div className="d">取得證書 {data?.summary.courses ?? '–'} 張</div></div></div>
       </div>
       <div className="row g-4 mb-4">
         <div className="col-lg-7"><div className="panel h-100">
-          <div className="panel-hd"><h2><I n="chart-column" />每月研習時數</h2><small className="text-secondary">{new Date().getFullYear()} 年</small></div>
-          {data ? <div className="bars">{data.months.map((v, i) => <div key={i} className={`b${v ? '' : ' zero'}`}>{v > 0 && <em>{v}</em>}<motion.i initial={{ scaleY: 0 }} whileInView={{ scaleY: 1 }} viewport={{ once: true }} transition={{ delay: i * 0.04, duration: 0.6, ease: [0.22, 1, 0.36, 1] }} style={{ height: `calc((100% - 42px) * ${v / max})`, ...(i === now ? { background: 'linear-gradient(180deg,#9BE37F,#3D9A2E)' } : {}) }} /><span>{i + 1}月</span></div>)}</div> : <Skel h={160} />}
+          <div className="panel-hd"><h2><I n="chart-column" />每月研習時數</h2><small className="text-secondary">近 12 個月</small></div>
+          {data ? <div className="bars">{data.months.map(({ month, hours: v }, i) => <div key={i} className={`b${v ? '' : ' zero'}`}>{v > 0 && <em>{v}</em>}<motion.i initial={{ scaleY: 0 }} whileInView={{ scaleY: 1 }} viewport={{ once: true }} transition={{ delay: i * 0.04, duration: 0.6, ease: [0.22, 1, 0.36, 1] }} style={{ height: `calc((100% - 42px) * ${v / max})`, ...(i === 11 ? { background: 'linear-gradient(180deg,#9BE37F,#3D9A2E)' } : {}) }} /><span>{month}月</span></div>)}</div> : <Skel h={160} />}
         </div></div>
         <div className="col-lg-5"><div className="panel h-100">
           <div className="panel-hd"><h2><I n="chart-pie" />分類時數</h2></div>
@@ -469,7 +470,7 @@ function Certificate() {
           <div className="my-auto" style={{ fontSize: 'clamp(.7rem,1.6vw,1.05rem)', lineHeight: 2 }}>
             <div><b style={{ fontSize: '1.6em', borderBottom: '2px solid #45BFBD', padding: '0 .6em' }}>{c.name}</b>　君（{c.org}）</div>
             <div>於 {ymd(c.startDate)} 至 {ymd(c.endDate)} 參加</div>
-            <div>「<b>{c.title}</b>」課程，研習時數 <b>{c.hours}</b> 小時{c.score != null && <>，測驗成績 <b>{c.score}</b> 分</>}</div>
+            <div>「<b>{c.title}</b>」課程，研習時數 <b>{c.hours}</b> 小時{c.score != null && <>，<span style={{ whiteSpace: 'nowrap' }}>測驗成績 <b>{c.score}</b> 分</span></>}</div>
             <div>成績合格，特此證明。</div>
           </div>
           <div className="d-flex justify-content-between align-items-end" style={{ fontSize: 'clamp(.5rem,1vw,.78rem)', color: '#5B6B77' }}>

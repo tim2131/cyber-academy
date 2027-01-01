@@ -114,6 +114,21 @@ describe('學員', () => {
     const e = (await s.agent.get('/api/me/enrollments').query({ status: 'pending' }).expect(200)).body.data.find((x: { course: { id: number } }) => x.course.id === target.id)
     await s.agent.post(`/api/me/enrollments/${e.id}/cancel`).set('x-csrf-token', s.csrf).expect(200)
   })
+  it('開課後：待審核可以取消，正取不行', async () => {
+    const s = await as('student')
+    const day = new Date().toISOString().slice(0, 10)
+    const list = (await s.agent.get('/api/courses').query({ state: 'open' }).expect(200)).body.data as { id: number; startDate: string }[]
+    const mine = async () => (await s.agent.get('/api/me/enrollments').expect(200)).body.data as { id: number; status: string; canCancel: boolean; course: { id: number; startDate: string } }[]
+    const taken = new Set((await mine()).map((e) => e.course.id))
+    const started = list.find((c) => !taken.has(c.id) && c.startDate < day)!
+    await s.agent.post(`/api/courses/${started.id}/enroll`).set('x-csrf-token', s.csrf).send({ agree: true }).expect(201)
+    const e = (await mine()).find((x) => x.course.id === started.id)!
+    expect(e.canCancel).toBe(true)
+    await s.agent.post(`/api/me/enrollments/${e.id}/cancel`).set('x-csrf-token', s.csrf).expect(200)
+    const on = (await mine()).find((x) => x.status === 'accepted' && x.course.startDate < day)!
+    expect(on.canCancel).toBe(false)
+    await s.agent.post(`/api/me/enrollments/${on.id}/cancel`).set('x-csrf-token', s.csrf).expect(409)
+  })
   it('線上課程：看完章節 → 測驗及格 → 問卷 → 結業並取得證書', async () => {
     const s = await as('student')
     const items = (await s.agent.get('/api/me/learning').query({ kind: 'online' }).expect(200)).body.items as { id: number; completedAt: string | null; mode: string }[]
