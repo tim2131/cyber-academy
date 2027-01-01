@@ -48,7 +48,7 @@ describe('站長模式', () => {
     expect(Number(row.permanent)).toBe(1)
 
     // 很久沒用也不會被清除
-    await exec(pool, 'UPDATE sandboxes SET last_seen_at = ? WHERE id = ?', [new Date(Date.now() - 400 * 86400e3), sbx])
+    await exec(pool, 'UPDATE sandboxes SET created_at = ?, last_seen_at = ? WHERE id = ?', [new Date(Date.now() - 400 * 86400e3), new Date(Date.now() - 400 * 86400e3), sbx])
     await purgeExpired()
     expect((await q(pool, 'SELECT 1 FROM sandboxes WHERE id = ?', [sbx])).length).toBe(1)
     await g.agent.get('/api/session').expect(200).then((x) => expect(x.body.mode).toBe('owner'))

@@ -1,4 +1,4 @@
-// 訪客沙盒：每位訪客第一次進站時建立一份完整的示範資料（講師、課程、學員、報名、消息…），閒置超過期限自動清除
+// 訪客沙盒：每位訪客第一次進站時建立一份完整的示範資料（講師、課程、學員、報名、消息…），超過期限自動清除
 import { createHash, randomBytes } from 'node:crypto'
 import bcrypt from 'bcryptjs'
 import { DEMO_PASSWORD, SURVEY } from '@cta/shared'
@@ -129,7 +129,7 @@ export async function seedSandbox(conn: PoolConnection, sbx: string) {
   await exec(conn, 'INSERT INTO news (sandbox_id, category, title, summary, body, pinned, status, views, published_at) VALUES ?', [
     NEWS.map(([cat, title, summary, ago, pinned], i) => [sbx, cat, title, summary, newsBody(title, summary, cat), pinned, 'published', 120 + Math.round(rand(i, 9) * 1800), pastAt(-ago, 9 + (i % 6), 30 + i)]),
   ])
-  await exec(conn, 'INSERT INTO news (sandbox_id, category, title, summary, body, pinned, status, views, published_at) VALUES ?', [[[sbx, '活動', '寒假資安營隊（草稿）', '規劃中的寒假資安營隊，內容與日期尚未確定。', '活動規劃中，確定後再公告。內容預計包含 CTF 解題與資安職涯分享。', 0, 'draft', 0, dayAt(10)]]])
+  await exec(conn, 'INSERT INTO news (sandbox_id, category, title, summary, body, pinned, status, views, published_at) VALUES ?', [[[sbx, '活動', '資安營隊（草稿）', '規劃中的資安營隊，內容與日期尚未確定。', '活動規劃中，確定後再公告。內容預計包含 CTF 解題與資安職涯分享。', 0, 'draft', 0, dayAt(10)]]])
   await exec(conn, 'INSERT INTO faqs (sandbox_id, category, q, a, sort) VALUES ?', [FAQS.map(([cat, qq, a], i) => [sbx, cat, qq, a, i + 1])])
 
   // ---- 聯絡訊息
@@ -194,11 +194,12 @@ export async function createSandbox(ip: string): Promise<Sandbox> {
 }
 
 export async function findSandbox(id: string): Promise<Sandbox | null> {
-  const [r] = await q(pool, 'SELECT id, last_seen_at, permanent FROM sandboxes WHERE id = ?', [id])
+  const [r] = await q(pool, 'SELECT id, created_at, last_seen_at, permanent FROM sandboxes WHERE id = ?', [id])
   if (!r) return null
   const last = parseDt(r.last_seen_at)
   const permanent = !!Number(r.permanent)
-  if (!permanent && Date.now() - last.getTime() > config.SANDBOX_TTL_HOURS * 3600e3) return null
+  // 從建立那天算起：常來的訪客也會換到新的一份，示範的訂單、公告才不會越放越舊
+  if (!permanent && Date.now() - parseDt(r.created_at).getTime() > config.SANDBOX_TTL_HOURS * 3600e3) return null
   return { id: r.id as string, lastSeenAt: last, permanent }
 }
 
@@ -253,12 +254,13 @@ export async function resetSandbox(id: string) {
   await tx(async (conn) => {
     for (const t of ['enrollments', 'courses', 'teachers', 'news', 'faqs', 'messages', 'admin_logs', 'users']) await exec(conn, `DELETE FROM ${t} WHERE sandbox_id = ?`, [id])
     await seedSandbox(conn, id)
+    await exec(conn, 'UPDATE sandboxes SET created_at = ? WHERE id = ?', [new Date(), id])
   })
 }
 
 export async function purgeExpired() {
   const before = new Date(Date.now() - config.SANDBOX_TTL_HOURS * 3600e3)
-  const res = await exec(pool, 'DELETE FROM sandboxes WHERE permanent = 0 AND last_seen_at < ?', [before])
+  const res = await exec(pool, 'DELETE FROM sandboxes WHERE permanent = 0 AND created_at < ?', [before])
   if (res.affectedRows) logger.info({ count: res.affectedRows }, '已清除過期沙盒')
   return res.affectedRows
 }
