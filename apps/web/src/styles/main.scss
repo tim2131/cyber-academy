@@ -437,6 +437,8 @@ a.kpi:hover { transform: translateY(-3px); box-shadow: $box-shadow; }
 .site-ft .copy { margin-top: 3rem; padding: 1.25rem 4.5rem 1.25rem 0; border-top: 1px solid var(--c-white-a08); font-size: .8rem; color: var(--c-white-a45); display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .to-top { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1020; width: 48px; height: 48px; border-radius: 15px; border: 0; background: var(--ink); color: var(--c-white); box-shadow: $box-shadow-lg; display: grid; place-items: center; }
 .to-top:hover { background: var(--teal); }
+.to-top { transition: translate .3s ease; }
+.to-top.no-room { visibility: hidden; }
 .demo-bar { background: linear-gradient(90deg, var(--c-yellow-080), var(--c-amber-120)); color: var(--c-amber-792); font-size: .82rem; text-align: center; padding: .45rem 1rem; position: relative; z-index: 1031; }
 .demo-bar b { color: var(--c-amber-878); }
 

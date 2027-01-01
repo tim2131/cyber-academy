@@ -7,6 +7,7 @@ import { I } from './ui'
 import { useSession, homeOf } from '../lib/session'
 import { useScrolled } from '../lib/hooks'
 import { initial, n } from '../lib/format'
+import { makeRoom } from '../lib/makeRoom'
 
 export const Brand = ({ to = '/', light }: { to?: string; light?: boolean }) => (
   <Link to={to} className="brand" aria-label={`${BRAND.name} 首頁`}>
@@ -143,6 +144,7 @@ function Footer() {
 
 function ToTop() {
   const s = useScrolled(120)
+  useEffect(() => makeRoom('.to-top'), []) // 不壓到頁尾的字和按鈕
   return <AnimatePresence>{s && <motion.button className="to-top" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="回到頁首"><I n="arrow-up" /></motion.button>}</AnimatePresence>
 }
 export function ScrollTop() {
