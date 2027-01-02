@@ -4,7 +4,7 @@ import { Link, Route, Routes, useNavigate, useParams } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
 import { CATEGORIES, MODES, ENROLL_STATUS, ORG_TYPES, PASS_SCORE, SURVEY, profileSchema, changePasswordSchema, type EnrollStatus, type Category, type Mode } from '@cta/shared'
 import { api, ApiError, type Paged } from '../../lib/api'
-import { useFetch, useQueryState, useTitle } from '../../lib/hooks'
+import { useBack, useFetch, useQueryState, useTitle } from '../../lib/hooks'
 import { useSession, type Me } from '../../lib/session'
 import { range, ymd, today, md, initial } from '../../lib/format'
 import { I, Pager, SearchBox, FSelect, SegTabs, Found, Skel, Empty, ErrorBox, Reveal, Ring, Fill, StatusBadge, Confirm, Field, PwInput, PwMeter, CountUp, useToast } from '../../components/ui'
@@ -23,13 +23,13 @@ interface EnrRes extends Paged<Enr> { counts: Record<string, number> }
 interface History { summary: { courses: number; hours: number; inProgress: number; goal: number; yearHours: number }; byCategory: Record<string, number>; months: { month: number; hours: number }[]; items: Learn[] }
 
 const Title = ({ eyebrow, title, children }: { eyebrow: string; title: string; desc?: string; children?: React.ReactNode }) => {
-  const nav = useNavigate()
+  const back = useBack('/my')
   return (
     <>
       <div className="my-title"><SecTitle zh={title} en={eyebrow} /></div>
       <div className="page-sub">
         <div>
-          <button type="button" className="back" onClick={() => (window.history.length > 1 ? nav(-1) : nav('/my'))}><I n="arrow-left" />返回</button>
+          <button type="button" className="back" onClick={back}><I n="arrow-left" />返回</button>
           <div className="crumbs-l"><Link to="/">首頁</Link><I n="chevron-right" className="small mx-1" /><Link to="/my">學員專區</Link><I n="chevron-right" className="small mx-1" /><span className="cur">{title}</span></div>
         </div>
         {children && <div className="tools">{children}</div>}

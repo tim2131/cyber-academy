@@ -1,5 +1,6 @@
 // 清單共用：篩選條件寫在網址上（可分享、可上一頁），資料載入狀態
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { useSearchParams } from 'react-router'
 
 /** 網址查詢參數當作篩選狀態；改條件時自動回到第 1 頁 */
@@ -53,3 +54,9 @@ export function useScrolled(px = 12) {
 }
 
 export const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** 返回：有上一頁就回上一頁；從外面直接打開這一頁的，改到上一層，不會跳出網站 */
+export function useBack(parent: string) {
+  const nav = useNavigate()
+  return () => ((window.history.state?.idx ?? 0) > 0 ? nav(-1) : nav(parent))
+}

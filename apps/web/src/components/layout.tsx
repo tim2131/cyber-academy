@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { BRAND } from '@cta/shared'
 import { I } from './ui'
 import { useSession, homeOf } from '../lib/session'
-import { useScrolled } from '../lib/hooks'
+import { useBack, useScrolled } from '../lib/hooks'
 import { initial, n } from '../lib/format'
 import { makeRoom } from '../lib/makeRoom'
 
@@ -171,11 +171,11 @@ export const SecTitle = ({ zh, en, className = '' }: { zh: ReactNode; en?: strin
 )
 /** 卡片上方：返回、麵包屑、雙色標題 */
 export function PageHead({ eyebrow, title, desc, crumbs, children }: { eyebrow?: string; title: ReactNode; desc?: ReactNode; crumbs?: [string, string?][]; children?: ReactNode }) {
-  const nav = useNavigate()
+  const back = useBack(crumbs?.slice(0, -1).filter((c) => c[1]).at(-1)?.[1] ?? '/')
   return (
     <div className="sheet-hd">
       <div className="crumbs-row">
-        <button type="button" className="back btn btn-link p-0" onClick={() => (window.history.length > 1 ? nav(-1) : nav('/'))}><I n="arrow-left" />返回</button>
+        <button type="button" className="back btn btn-link p-0" onClick={back}><I n="arrow-left" />返回</button>
         {crumbs && <nav className="crumbs d-flex flex-wrap align-items-center gap-1" aria-label="麵包屑"><Link to="/">首頁</Link>{crumbs.map(([t, to], i) => <span key={i} className="d-inline-flex align-items-center gap-1"><I n="chevron-right" className="small" />{to && i < crumbs.length - 1 ? <Link to={to}>{t}</Link> : <span className={i === crumbs.length - 1 ? 'cur' : ''}>{t}</span>}</span>)}</nav>}
       </div>
       <SecTitle zh={title} en={eyebrow} />
