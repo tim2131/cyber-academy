@@ -188,17 +188,17 @@ export function PageHead({ eyebrow, title, desc, crumbs, children }: { eyebrow?:
 /* ---------------------------------------------------------------- 學員專區 */
 const MY = [
   { to: '/my', icon: 'house-user', t: '專區首頁', end: true },
-  { to: '/my/enrollments', icon: 'clipboard-list', t: '報名課程瀏覽及取消' },
+  { to: '/my/enrollments', icon: 'clipboard-list', t: '報名課程瀏覽及取消', br: 4 },
   { to: '/my/online', icon: 'circle-play', t: '線上課程上課' },
   { to: '/my/onsite', icon: 'building-columns', t: '實體課程上課' },
   { to: '/my/history', icon: 'chart-line', t: '學習歷程' },
   { to: '/my/profile', icon: 'user-pen', t: '個人資料修改' },
   { to: '/my/password', icon: 'key', t: '變更密碼' },
 ]
-function SideLinks({ items }: { items: { to: string; icon: string; t: string; end?: boolean; cnt?: number }[] }) {
+function SideLinks({ items }: { items: { to: string; icon: string; t: string; end?: boolean; cnt?: number; /** 字太長時從第幾個字後面換行 */ br?: number }[] }) {
   return <>{items.map((x) => (
     <NavLink key={x.to} to={x.to} end={x.end} className="side-link">
-      {({ isActive }) => <>{isActive && <motion.span layoutId="sidebar" className="bar" />}<I n={x.icon} /><span className="lb">{x.t}</span>{!!x.cnt && <span className="cnt">{x.cnt}</span>}</>}
+      {({ isActive }) => <>{isActive && <motion.span layoutId="sidebar" className="bar" />}<I n={x.icon} /><span className="lb">{x.br ? <span>{x.t.slice(0, x.br)}<wbr />{x.t.slice(x.br)}</span> : x.t}</span>{!!x.cnt && <span className="cnt">{x.cnt}</span>}</>}
     </NavLink>
   ))}</>
 }

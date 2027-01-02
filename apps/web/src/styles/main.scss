@@ -1075,3 +1075,16 @@ body { background: var(--c-white); color: var(--c-gray-855); }
 /* 課程介紹的封面：整個半圓都看得到，不裁掉下半部 */
 .cover-full { height: 220px; background: var(--c-gray-045); svg { display: block; width: 100%; height: 100%; } }
 @media (max-width: 575px) { .cover-full { height: 170px; } }
+
+/* 手機、平板：學員選單改成圖示格子，七個項目一次看得到，不用左右滑 */
+@include media-breakpoint-down(lg) {
+  .dash-side { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; overflow: visible; }
+  .dash-side .side-link { flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 60px; padding: 9px 4px; border-right: 1px solid var(--c-gray-200); border-bottom: 1px solid var(--c-gray-200); text-align: center; white-space: normal; }
+  .dash-side .side-link > i { width: auto; height: 20px; border: 0; }
+  .dash-side .side-link .lb { display: block; padding: 0; font-size: .8rem; line-height: 1.3; word-break: keep-all; }
+  .dash-side .side-link.active, .dash-side .side-link.active > i { background: var(--c-red-455); color: var(--c-white); }
+  .cat-pills { display: flex; flex-wrap: wrap; justify-content: center; overflow: visible; }
+}
+@include media-breakpoint-down(md) { .dash-side { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* 手機：五個消息分類排在同一行 */
+@include media-breakpoint-down(sm) { .cat-pills { gap: .5rem; } .cat-pills button { padding: .5rem .7rem; font-size: .88rem; } }
